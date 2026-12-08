@@ -184,7 +184,14 @@ class TestPostgresProtectedEndpoints:
             json={"full_name": "Pref", "headline": "BI Analyst", "location": "Noida"},
         )
         resp = client.get("/api/v1/users/me/preferences", headers={"Authorization": f"Bearer {tok}"})
-        assert resp.status_code == 404, resp.text
+        # Defaults are provisioned on first read against real PostgreSQL.
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["id"] > 0
+        assert body["preferred_locations"].strip() != ""
+        again = client.get("/api/v1/users/me/preferences", headers={"Authorization": f"Bearer {tok}"})
+        assert again.status_code == 200, again.text
+        assert again.json()["id"] == body["id"]
 
     def test_upsert_profile(self, client):
         client.post("/api/v1/auth/register", json={

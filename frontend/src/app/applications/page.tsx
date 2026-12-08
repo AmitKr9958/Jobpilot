@@ -579,7 +579,8 @@ function ApplicationsContent() {
                   disabled={
                     busyId === application.id ||
                     (application.status === "Applied" && Boolean(application.submission_date)) ||
-                    !application.reviewed
+                    !application.reviewed ||
+                    !confirming[application.id]
                   }
                   className={buttonPrimary}
                 >
@@ -591,8 +592,13 @@ function ApplicationsContent() {
               </div>
               {!application.reviewed ? (
                 <p className="mt-2 text-xs text-slate-500">
-                  Mark this record reviewed (save notes after setting Reviewed) before
-                  recording a submission.
+                  Click Mark reviewed and tick the confirmation box above before recording a
+                  submission.
+                </p>
+              ) : !confirming[application.id] &&
+                !(application.status === "Applied" && Boolean(application.submission_date)) ? (
+                <p className="mt-2 text-xs text-slate-500">
+                  Tick the confirmation box above to enable Record submission.
                 </p>
               ) : null}
             </Card>

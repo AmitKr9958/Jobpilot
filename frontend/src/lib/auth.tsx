@@ -15,6 +15,7 @@ import {
   clearSession,
   getStoredUser,
   getToken,
+  markExpiredSession,
   resetExpiredRedirect,
   storeSession,
   type SessionUser,
@@ -57,6 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const stored = getStoredUser();
       if (token && stored) {
         if (isTokenExpired(token)) {
+          markExpiredSession();
           clearSession();
           setExpiredRedirect(true);
         } else {

@@ -48,9 +48,21 @@ def upsert_profile(payload: schemas.UserProfileCreate, current: Annotated[dict, 
 
 @router.get("/me/preferences", response_model=schemas.PreferencesRead)
 def preferences_me(current: Annotated[dict, Depends(dependency.get_current_user)], db: Session = Depends(get_db)):
+    """Return the caller's matching preferences, provisioning defaults on first read.
+
+    A brand-new account has no preferences row yet.  Returning ``404`` forced every
+    client to special-case a missing row and produced a failed HTTP request on each
+    first load, so the endpoint now lazily creates the documented default
+    preference set.  The response is always a real, persisted row owned by the
+    caller — never synthetic data.
+    """
     pref = services.user.preferences_get_by_user(db, user_id=current["user"].id)
     if not pref:
-        raise HTTPException(status_code=404, detail="No preferences yet")
+        pref, _ = services.user.preferences_upsert(
+            db, user_id=current["user"].id, obj_in=schemas.PreferencesUpdate()
+        )
+        db.commit()
+        db.refresh(pref)
     return pref
 
 

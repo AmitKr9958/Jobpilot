@@ -203,10 +203,19 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
         request.url.path,
         req_id,
     )
+    headers = {"X-Request-ID": req_id}
+    origin = request.headers.get("origin")
+    if origin and (
+        origin in settings.BACKEND_CORS_ORIGINS
+        or (not _IS_DEPLOYED_ENV and "*" in settings.BACKEND_CORS_ORIGINS)
+    ):
+        headers["Access-Control-Allow-Origin"] = origin
+        headers["Access-Control-Allow-Credentials"] = "true"
+        headers["Vary"] = "Origin"
     return JSONResponse(
         status_code=500,
         content={"detail": "Internal server error", "request_id": req_id},
-        headers={"X-Request-ID": req_id},
+        headers=headers,
     )
 
 

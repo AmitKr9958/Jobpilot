@@ -252,6 +252,8 @@ def batch_match_jobs(
     db: Session = Depends(get_db),
 ):
     """Compute or return match scores for up to 50 job IDs in a single request."""
+    from sqlalchemy.exc import IntegrityError, OperationalError
+
     user = current["user"]
     seen: list[int] = []
     seen_set: set[int] = set()
@@ -260,49 +262,62 @@ def batch_match_jobs(
             seen_set.add(jid)
             seen.append(jid)
 
+    # Canonical ascending order prevents lock-order inversion deadlocks when
+    # concurrent page loads or discovery calls score overlapping job sets.
+    ordered_seen = sorted(seen)
+
     jobs = (
         db.query(models.Job)
         .filter(
-            models.Job.id.in_(seen),
+            models.Job.id.in_(ordered_seen),
             models.Job.is_deleted != True,  # noqa: E712
             models.Job.job_status != "deleted",
         )
         .all()
+        if ordered_seen
+        else []
     )
     jobs_by_id = {j.id: j for j in jobs}
     missing = [jid for jid in seen if jid not in jobs_by_id]
+    present_ordered = [jid for jid in ordered_seen if jid in jobs_by_id]
 
-    existing_scores: dict[int, models.JobMatchScore] = {}
-    if not payload.recompute and jobs_by_id:
-        rows = (
-            db.query(models.JobMatchScore)
-            .filter(
-                models.JobMatchScore.user_id == user.id,
-                models.JobMatchScore.job_id.in_(list(jobs_by_id.keys())),
-                models.JobMatchScore.is_deleted != True,  # noqa: E712
+    for attempt in range(3):
+        existing_scores: dict[int, models.JobMatchScore] = {}
+        if not payload.recompute and present_ordered:
+            rows = (
+                db.query(models.JobMatchScore)
+                .filter(
+                    models.JobMatchScore.user_id == user.id,
+                    models.JobMatchScore.job_id.in_(present_ordered),
+                    models.JobMatchScore.is_deleted != True,  # noqa: E712
+                )
+                .all()
             )
-            .all()
-        )
-        existing_scores = {r.job_id: r for r in rows}
+            existing_scores = {r.job_id: r for r in rows}
 
-    candidate = None
-    out_matches: list[schemas.JobMatchRead] = []
-    dirty = False
-    for jid in seen:
-        job = jobs_by_id.get(jid)
-        if job is None:
-            continue
-        score_row = None if payload.recompute else existing_scores.get(jid)
-        if score_row is None:
-            if candidate is None:
-                candidate = _build_candidate(db, user.id)
-            score_row = services.match.upsert_match(db, job, candidate)
-            dirty = True
-        out_matches.append(schemas.JobMatchRead.model_validate(score_row))
+        candidate = None
+        results_by_id: dict[int, schemas.JobMatchRead] = {}
+        dirty = False
+        try:
+            for jid in present_ordered:
+                job = jobs_by_id[jid]
+                score_row = None if payload.recompute else existing_scores.get(jid)
+                if score_row is None:
+                    if candidate is None:
+                        candidate = _build_candidate(db, user.id)
+                    score_row = services.match.upsert_match(db, job, candidate)
+                    dirty = True
+                results_by_id[jid] = schemas.JobMatchRead.model_validate(score_row)
 
-    if dirty:
-        db.commit()
-    return schemas.JobMatchBatchOut(matches=out_matches, missing_job_ids=missing)
+            if dirty:
+                db.commit()
+            out_matches = [results_by_id[jid] for jid in seen if jid in results_by_id]
+            return schemas.JobMatchBatchOut(matches=out_matches, missing_job_ids=missing)
+        except (OperationalError, IntegrityError):
+            db.rollback()
+            if attempt == 2:
+                raise
+    return schemas.JobMatchBatchOut(matches=[], missing_job_ids=missing)
 
 
 @router.post("/search", response_model=List[schemas.JobRead])

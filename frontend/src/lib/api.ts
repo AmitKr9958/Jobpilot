@@ -83,6 +83,17 @@ export function resetExpiredRedirect(): void {
   pendingExpiredRedirect = false;
 }
 
+/**
+ * Record that this tab *had* a session which expired before a request ran.
+ *
+ * Bootstrap expiry clears storage before any API call happens, so a later 401
+ * would otherwise look like an anonymous visit and redirect to /login?next=…
+ * instead of the explicit session-expired screen.
+ */
+export function markExpiredSession(): void {
+  pendingExpiredRedirect = true;
+}
+
 async function parseError(response: Response): Promise<string> {
   try {
     const body = await response.json();

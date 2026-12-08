@@ -6,6 +6,8 @@ export const metadata: Metadata = {
   title: "JobPilot Pro",
   description:
     "Private, local-AI job search, resume tailoring and application tracking.",
+  // Browsers otherwise request /favicon.ico (404) instead of the app icon route.
+  icons: { icon: "/icon.svg" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

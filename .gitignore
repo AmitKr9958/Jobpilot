@@ -31,6 +31,7 @@ setup_postgres_test.py
 # Logs and temporary files
 *.log
 .tmp/
+tmp/
 *.tmp
 
 # Environment configuration (real credentials); keep examples tracked

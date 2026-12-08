@@ -92,8 +92,16 @@ class TestProtectedEndpoints:
             json={"full_name": "Pref", "headline": "BI Analyst", "location": "Noida"},
         )
         resp = client.get("/api/v1/users/me/preferences", headers={"Authorization": f"Bearer {tok}"})
-        # no preferences yet -> 404 (documented deterministic behaviour)
-        assert resp.status_code == 404, resp.text
+        # New accounts transparently receive the persisted default preference set
+        # instead of a 404 that every client had to special-case.
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["id"] > 0
+        assert body["preferred_locations"].strip() != ""
+        # Reading twice must not provision a second row.
+        again = client.get("/api/v1/users/me/preferences", headers={"Authorization": f"Bearer {tok}"})
+        assert again.status_code == 200, again.text
+        assert again.json()["id"] == body["id"]
 
 
 class TestProfile:
