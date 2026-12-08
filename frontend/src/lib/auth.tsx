@@ -12,28 +12,17 @@ import {
 import { usePathname, useRouter } from "next/navigation";
 import {
   apiBase,
+  clearExpiredReason,
   clearSession,
   getStoredUser,
   getToken,
-  markExpiredSession,
+  hasExpiredReason,
+  isExpiredSession,
   resetExpiredRedirect,
   storeSession,
   type SessionUser,
 } from "./api";
 import { setCompanionToken, setHostedAIConsent } from "./extension-bridge";
-
-function isTokenExpired(token: string): boolean {
-  try {
-    const parts = token.split(".");
-    if (parts.length !== 3) return true;
-    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-    const payload = JSON.parse(atob(base64)) as { exp?: number };
-    if (typeof payload.exp !== "number") return true;
-    return payload.exp * 1000 <= Date.now() + 5_000;
-  } catch {
-    return true;
-  }
-}
 
 interface AuthContextValue {
   user: SessionUser | null;
@@ -54,16 +43,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
+      // getToken() purges an expired token and pins the durable reason marker
+      // synchronously, so this decision cannot race with in-flight 401s.
       const token = getToken();
       const stored = getStoredUser();
-      if (token && stored) {
-        if (isTokenExpired(token)) {
-          markExpiredSession();
-          clearSession();
-          setExpiredRedirect(true);
-        } else {
-          setUser(stored);
-        }
+      if (hasExpiredReason()) {
+        setExpiredRedirect(true);
+        setUser(null);
+      } else if (token && stored) {
+        setUser(stored);
       }
       setReady(true);
     }, 0);
@@ -81,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }).catch(() => {});
     }
     clearSession();
+    clearExpiredReason();
     resetExpiredRedirect();
     setCompanionToken("");
     setHostedAIConsent(false);
@@ -92,7 +81,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const onUnauthorized = (ev: Event) => {
       const detail = (ev as CustomEvent<{ hadToken?: boolean }>)?.detail;
-      const hadToken = detail?.hadToken === true;
+      // The durable marker makes concurrent 401s idempotent: once any request
+      // has seen an expired session, every later handler agrees on the reason.
+      const hadToken = detail?.hadToken === true || isExpiredSession();
       if (hadToken) setExpiredRedirect(true);
       setUser(null);
       if (!["/login", "/signup", "/forgot-password", "/reset-password", "/verify-email"].includes(pathname)) {
@@ -110,6 +101,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback((token: string, nextUser: SessionUser) => {
     storeSession(token, nextUser);
+    clearExpiredReason();
+    resetExpiredRedirect();
     setExpiredRedirect(false);
     setUser(nextUser);
   }, []);
@@ -120,7 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    if (ready && !user && expiredRedirect && !["/login", "/signup", "/forgot-password", "/reset-password", "/verify-email"].includes(pathname)) {
+    if (ready && !user && (expiredRedirect || hasExpiredReason()) && !["/login", "/signup", "/forgot-password", "/reset-password", "/verify-email"].includes(pathname)) {
       const next = encodeURIComponent(`${pathname}${window.location.search}`);
       router.replace(`/login?reason=expired&next=${next}`);
     }
@@ -145,6 +138,7 @@ export function useRequireAuth() {
       const next = pathname && pathname.startsWith("/") ? encodeURIComponent(`${pathname}${search}`) : "";
       const reason =
         auth.expiredRedirect ||
+        hasExpiredReason() ||
         (typeof window !== "undefined" && new URLSearchParams(search).get("reason") === "expired");
       if (reason || !next) {
         router.replace(next ? `/login?reason=expired&next=${next}` : "/login");

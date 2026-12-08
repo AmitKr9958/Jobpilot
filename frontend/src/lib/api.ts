@@ -49,9 +49,66 @@ export function apiBaseLabel(): string {
   return base || "Not configured (set NEXT_PUBLIC_API_URL)";
 }
 
+export const EXPIRED_KEY = "jobpilot_session_expired";
+
+/**
+ * A token is unusable unless it parses and has not expired.
+ *
+ * This check lives in the API module (not the provider) so that *every* token
+ * read — bootstrap, guard, or in-flight request — reaches the same conclusion.
+ */
+export function isTokenExpired(token: string): boolean {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return true;
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(atob(base64)) as { exp?: number };
+    if (typeof payload.exp !== "number") return true;
+    return payload.exp * 1000 <= Date.now() + 5_000;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Durable, synchronous reason marker.
+ *
+ * The expired reason must outlive the token purge.  Keeping it in
+ * sessionStorage (per tab) means no React state update ordering, network
+ * timing, or concurrent 401 can lose it.
+ */
+export function markExpiredReason(): void {
+  if (typeof window === "undefined") return;
+  window.sessionStorage.setItem(EXPIRED_KEY, "1");
+}
+
+export function hasExpiredReason(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.sessionStorage.getItem(EXPIRED_KEY) === "1";
+}
+
+export function clearExpiredReason(): void {
+  if (typeof window === "undefined") return;
+  window.sessionStorage.removeItem(EXPIRED_KEY);
+}
+
+/**
+ * Read the access token, purging it deterministically if it has expired.
+ *
+ * Purging here — rather than in a provider effect — guarantees the marker is
+ * already set before any guard or redirect can decide between
+ * ``/login?reason=expired`` and a plain ``/login?next=…``.
+ */
 export function getToken(): string | null {
   if (typeof window === "undefined") return null;
-  return window.sessionStorage.getItem(TOKEN_KEY);
+  const raw = window.sessionStorage.getItem(TOKEN_KEY);
+  if (!raw) return null;
+  if (isTokenExpired(raw)) {
+    markExpiredReason();
+    clearSession();
+    return null;
+  }
+  return raw;
 }
 
 export function getStoredUser(): SessionUser | null {
@@ -71,6 +128,7 @@ export function storeSession(token: string, user: SessionUser): void {
   pendingExpiredRedirect = false;
   window.sessionStorage.setItem(TOKEN_KEY, token);
   window.sessionStorage.setItem(USER_KEY, JSON.stringify(user));
+  clearExpiredReason();
 }
 
 export function clearSession(): void {
@@ -83,15 +141,9 @@ export function resetExpiredRedirect(): void {
   pendingExpiredRedirect = false;
 }
 
-/**
- * Record that this tab *had* a session which expired before a request ran.
- *
- * Bootstrap expiry clears storage before any API call happens, so a later 401
- * would otherwise look like an anonymous visit and redirect to /login?next=…
- * instead of the explicit session-expired screen.
- */
-export function markExpiredSession(): void {
-  pendingExpiredRedirect = true;
+/** True when this tab had a session that expired (before or during a request). */
+export function isExpiredSession(): boolean {
+  return pendingExpiredRedirect || hasExpiredReason();
 }
 
 async function parseError(response: Response): Promise<string> {
@@ -150,8 +202,11 @@ export async function api<T>(
   }
 
   if (response.status === 401 && !path.startsWith("/api/v1/auth/login")) {
-    const hadToken = Boolean(getToken()) || pendingExpiredRedirect;
-    if (hadToken) pendingExpiredRedirect = true;
+    const hadToken = Boolean(getToken()) || isExpiredSession();
+    if (hadToken) {
+      markExpiredReason();
+      pendingExpiredRedirect = true;
+    }
     clearSession();
     window.dispatchEvent(new CustomEvent("jobpilot:unauthorized", { detail: { hadToken } }));
   }
@@ -197,8 +252,11 @@ export async function downloadAuthenticatedFile(
   }
 
   if (response.status === 401) {
-    const hadToken = Boolean(getToken()) || pendingExpiredRedirect;
-    if (hadToken) pendingExpiredRedirect = true;
+    const hadToken = Boolean(getToken()) || isExpiredSession();
+    if (hadToken) {
+      markExpiredReason();
+      pendingExpiredRedirect = true;
+    }
     clearSession();
     window.dispatchEvent(new CustomEvent("jobpilot:unauthorized", { detail: { hadToken } }));
   }

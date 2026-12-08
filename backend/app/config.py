@@ -23,7 +23,7 @@ class Settings(BaseSettings):
 
     # App identity
     PROJECT_NAME: str = "AI JobPilot Pro"
-    VERSION: str = "1.0.0"
+    VERSION: str = "3.1.1"
     ENVIRONMENT: Annotated[str, Field(default="development")] = "development"
 
     # Connection strings

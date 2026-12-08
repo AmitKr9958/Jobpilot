@@ -648,14 +648,9 @@ def test_hosted_consent_required_across_all_ai_routes(client, test_db, monkeypat
     assert (r_cl.status_code, r_sc.status_code, r_opt.status_code, r_chat.status_code) == (403, 403, 403, 403)
 
 
-def test_health_readiness_separation_and_request_id(monkeypatch):
-    import importlib
+def test_health_readiness_separation_and_request_id(client, monkeypatch):
+    from backend.app.services import schema_readiness as sr
 
-    from backend.app.main import app
-
-    health_mod = importlib.import_module("backend.app.api.health_router")
-
-    client = TestClient(app)
     r_health = client.get("/api/v1/health", headers={"X-Request-ID": "trace-abc-123"})
     assert r_health.status_code == 200
     assert r_health.headers.get("X-Request-ID") == "trace-abc-123"
@@ -663,6 +658,7 @@ def test_health_readiness_separation_and_request_id(monkeypatch):
     assert hb["app_status"] == "ok"
     assert hb["readiness"] == "ready"
     assert hb["database"] == "ok"
+    assert hb["schema"] == "ok"
 
     # Malicious / malformed correlation header must be replaced cleanly.
     r_ready = client.get("/api/v1/ready", headers={"X-Request-ID": "bad\nheader"})
@@ -670,18 +666,28 @@ def test_health_readiness_separation_and_request_id(monkeypatch):
     assert r_ready.headers.get("X-Request-ID") != "bad\nheader"
     assert r_ready.json()["status"] == "ready"
 
-    # When DB readiness fails, /health keeps HTTP 200 liveness while /ready returns 503.
-    monkeypatch.setattr(health_mod, "_db_ok", lambda _db: False)
+    # A stale schema must keep liveness at 200 but make readiness fail closed.
+    monkeypatch.setattr(sr, "check_schema", lambda _db: sr.SchemaStatus(False, sr.REASON_SCHEMA_OUTDATED))
     r_deg = client.get("/api/v1/health")
     assert r_deg.status_code == 200
     assert r_deg.json()["app_status"] == "ok"
     assert r_deg.json()["readiness"] == "degraded"
-    assert r_deg.json()["database"] == "unavailable"
+    assert r_deg.json()["database"] == "ok"
+    assert r_deg.json()["schema"] == "schema_outdated"
 
     r_unready = client.get("/api/v1/ready")
     assert r_unready.status_code == 503
     assert r_unready.json()["status"] == "not_ready"
-    assert r_unready.json()["database"] == "unavailable"
+    assert r_unready.json()["schema"] == "schema_outdated"
+
+    # An unreachable database is reported distinctly from a schema problem.
+    monkeypatch.setattr(sr, "check_schema", lambda _db: sr.SchemaStatus(False, sr.REASON_DATABASE_UNAVAILABLE))
+    r_down = client.get("/api/v1/health")
+    assert r_down.status_code == 200
+    assert r_down.json()["database"] == "unavailable"
+    r_down_ready = client.get("/api/v1/ready")
+    assert r_down_ready.status_code == 503
+    assert r_down_ready.json()["database"] == "unavailable"
 
 
 def test_dsn_rewrite_submit_gate_and_ai_guard_fixes(client, test_db, monkeypatch):

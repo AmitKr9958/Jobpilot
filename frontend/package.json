@@ -1,6 +1,6 @@
 {
   "name": "ai-jobpilot-pro-frontend",
-  "version": "1.0.0",
+  "version": "3.1.1",
   "private": true,
   "description": "AI JobPilot Pro - AI-powered job search, resume optimization & application automation dashboard.",
   "scripts": {

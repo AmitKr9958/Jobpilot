@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, LockKeyhole, Sparkles } from "lucide-react";
-import { ApiError, apiBaseLabel, loginRequest } from "@/lib/api";
+import { ApiError, apiBaseLabel, hasExpiredReason, loginRequest } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { buttonPrimary, inputClass } from "@/components/ui";
 
@@ -28,7 +28,7 @@ export default function LoginPage() {
     const timer = window.setTimeout(() => {
       setApiLabel(apiBaseLabel());
       const params = new URLSearchParams(window.location.search);
-      if (params.get("reason") === "expired") {
+      if (params.get("reason") === "expired" || hasExpiredReason()) {
         setNotice("Your session expired. Sign in again to continue.");
       }
       const resolvedNext = safeNext(params.get("next"));
