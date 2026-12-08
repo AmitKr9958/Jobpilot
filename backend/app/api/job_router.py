@@ -173,6 +173,60 @@ def list_recently_viewed(
     ]
 
 
+@router.get("/recommended", response_model=List[schemas.RecommendedJob])
+def recommended_jobs(
+    limit: int = Query(20, ge=1, le=50),
+    current: dict = Depends(dependency.get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Rank active registry jobs for the authenticated candidate.
+
+    Ranking is deterministic (skills/experience/location/... weights) and every
+    entry carries its factor scores and rationale so the recommendation is
+    explainable without an AI provider.
+    """
+    jobs = (
+        db.query(models.Job)
+        .options(joinedload(models.Job.company))
+        .filter(
+            models.Job.is_deleted != True,  # noqa: E712
+            models.Job.job_status == "active",
+        )
+        .order_by(models.Job.id.desc())
+        .limit(100)
+        .all()
+    )
+    if not jobs:
+        return []
+
+    user = current["user"]
+    candidate = _build_candidate(db, user.id)
+    scored: list[tuple[models.Job, models.JobMatchScore]] = []
+    for job in jobs:
+        try:
+            row = services.match.upsert_match(db, job, candidate)
+            scored.append((job, row))
+        except Exception:  # noqa: BLE001 - one bad record must not break recommendations
+            continue
+    db.commit()
+
+    scored.sort(
+        key=lambda pair: (
+            pair[1].match_percent if pair[1].match_percent is not None else -1,
+            pair[0].posted_date or pair[0].created_at,
+            pair[0].id,
+        ),
+        reverse=True,
+    )
+    return [
+        {
+            "job": schemas.JobRead.model_validate(job),
+            "match": schemas.JobMatchRead.model_validate(row),
+        }
+        for job, row in scored[:limit]
+    ]
+
+
 @router.post("/{job_id}/view")
 def record_job_view(
     job_id: int,

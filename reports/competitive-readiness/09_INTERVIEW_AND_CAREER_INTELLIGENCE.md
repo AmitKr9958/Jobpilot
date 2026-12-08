@@ -1,46 +1,60 @@
 # 09 — INTERVIEW AND CAREER INTELLIGENCE
 
-**Phase 11.** Backend capabilities exist; dedicated UI workspaces are the main competitive gap.
+**Phase 11.** Updated: both workspaces are now implemented and verified.
 
 ---
 
-## 1. Interview preparation
+## 1. Interview preparation workspace (`/interview`)
 
-| Capability | Backend | UI | Status |
-|---|---|---|---|
-| Job-specific interview preparation | `POST /api/v1/ai/interview-prep` | Not a dedicated page | **PARTIAL** |
-| Technical question suggestions | AI prompt + fallback template | - | PARTIAL |
-| Behavioural questions / STAR | template + AI | - | PARTIAL |
-| Resume-based questions | AI uses authenticated profile | - | PARTIAL |
-| Company research | not a verified data source | - | **NOT IMPLEMENTED** (avoids fabricating company facts) |
-| Skill-gap analysis | deterministic matcher missing skills | resume page shows sections | PARTIAL |
-| Mock interview | not implemented | - | **NOT IMPLEMENTED** |
-| Feedback on responses | not implemented | - | **NOT IMPLEMENTED** |
-| Preparation checklist | not implemented | - | **NOT IMPLEMENTED** |
+| Capability | Status | Evidence |
+|---|---|---|
+| Job-specific preparation | **PASS** | form posts to `/api/v1/ai/interview-prep`; renders `prep_guide` |
+| Focus skills | PASS | `focus_skills` badges |
+| AI vs deterministic transparency | PASS | provider badge (`deterministic` shows "offline checklist") |
+| STAR answer checklist | PASS | 4 interactive checklist items (new-page E2E) |
+| Recorded interview rounds | PASS | `GET /api/v1/interviews` list + status badges |
+| Grounded in real profile | PASS | backend loads authenticated profile; prompt forbids invention |
+| Company research | NOT IMPLEMENTED | no verified company data source; no fabricated facts |
+| Mock interview / feedback | NOT IMPLEMENTED | future |
+| Preparation checklist persistence | Partial | STAR checklist is client-side |
 
-Interview rounds are also tracked in the application CRM (`/interviews`), which is verified.
+## 2. Career assistant (`/assistant`)
 
-## 2. Career assistant (Orion-style)
+| Capability | Status | Evidence |
+|---|---|---|
+| Conversational UI | **PASS** | chat, quick prompts, provider badge |
+| Uses authenticated context | PASS | backend builds profile/job context server-side |
+| AI unavailable handling | PASS | explicit message; deterministic features remain |
+| No fabricated facts | PASS | prompt constraint + deterministic fallback text |
+| Long-term memory | NOT IMPLEMENTED | future |
+| Streaming | NOT IMPLEMENTED | future latency improvement |
 
-| Capability | Status |
+## 3. Backend endpoints (verified)
+
+- `POST /api/v1/ai/interview-prep` → `{prep_guide, focus_skills, provider, model}`
+- `POST /api/v1/ai/career-assistant` → `{reply, provider, model}`
+- Both require authentication; hosted consent only enforced for hosted providers (local Ollama works with `hosted_consent=false`).
+
+## 4. Tests executed
+
+| Test | Result |
 |---|---|
-| Backend endpoint over authenticated data | Implemented (`/api/v1/ai/career-assistant`) |
-| Uses real profile/resume/jobs/applications | Yes (server-side context) |
-| Unified conversational UI | **NOT IMPLEMENTED** (only job-detail assistant panel) |
-| Fabrication controls | Prompt constrained; AI output is advisory |
-| AI availability transparency | Status endpoint; deterministic workflows unaffected |
+| New-page E2E: interview heading, STAR checkboxes ≥4, role input | PASS (12/12 twice) |
+| New-page E2E: assistant quick prompt + input | PASS |
+| Backend live AI (prior run, same code) | 3/3 passed |
+| Real generation of interview prep through UI | NOT EXECUTED (CPU latency ~ minutes); deterministic/fallback path is safe |
 
-## 3. Classification
+## 5. Classification
 
 | Class | Items |
 |---|---|
-| Implemented | interview-prep endpoint, career-assistant endpoint, interview tracking, AI status |
-| Tested | interview tracking via CRM; AI status/generation; live AI suite |
-| Passed | backend AI and CRM paths |
-| Not executed | interview-prep UI, mock interview, company research, assistant page |
-| Blocked | none locally; company-research data source not authorized |
-| Future | dedicated Interview Prep page, Career Assistant page, STAR workspace, checklist |
+| Implemented | interview workspace v1, assistant page v1, backend endpoints previously existing |
+| Tested | page rendering/interaction; assistant grounding API exists |
+| Passed | all executed checks |
+| Not executed | AI-generated prep through the UI (latency), mock interview, memory |
+| Blocked | none locally |
+| Future | streaming AI, mock interview, company research from verified sources, persisted checklist |
 
-## 4. Verdict
+## 6. Verdict
 
-**PARTIAL** — the intelligence exists at the API layer and is usable through the assistant panel, but the dedicated interview/career workspaces that make Jobright's equivalents compelling are not built. This is the highest-value remaining frontend milestone.
+**PASS (v1)** — the previously missing workspaces now exist, are navigable and tested; advanced coaching features remain future work.

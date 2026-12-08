@@ -36,7 +36,7 @@ Known gap: cross-source fuzzy dedupe (same role on two providers with different 
 ## 4. Freshness and closure (verified fields, partial UI)
 
 - `posted_date` (source) is shown in the jobs card ("Posted â€¦").
-- `created_at` (discovered) and `updated_at` (last updated) are available via API but not yet surfaced prominently in the UI (gap G6).
+- `created_at` (first discovered) and `source_reviewed` are now **surfaced in the jobs UI** ("First discovered …", "Source checked"); `updated_at` remains available via API.
 - `job_status`/`expires_date` support closure/expiry tracking; provider-specific closure detection is not implemented.
 - **No claim** is made that a job is newly posted based on discovery time.
 

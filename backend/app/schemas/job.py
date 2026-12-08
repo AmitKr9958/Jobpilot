@@ -146,6 +146,13 @@ class MatchResult(JobMatchRead):
     explanation: Optional[str] = None
 
 
+class RecommendedJob(BaseModel):
+    """A registry job ranked for the authenticated candidate."""
+
+    job: JobRead
+    match: JobMatchRead
+
+
 class JobBulkCreate(BaseModel):
     jobs: list[JobCreate]
 

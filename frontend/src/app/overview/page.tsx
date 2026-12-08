@@ -23,6 +23,7 @@ import {
   YAxis,
 } from "recharts";
 import { AppShell } from "@/components/app-shell";
+import { RecommendedPreview } from "@/components/recommended-preview";
 import {
   Badge,
   Card,
@@ -199,6 +200,8 @@ function OverviewContent() {
       />
 
       {error ? <ErrorBanner message={error} /> : null}
+
+      <RecommendedPreview />
 
       {loading ? (
         <Loading label="Loading your workspace…" />

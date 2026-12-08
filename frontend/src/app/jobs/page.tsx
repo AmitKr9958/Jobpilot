@@ -44,6 +44,8 @@ interface Job {
   url: string;
   source: string;
   posted_date?: string | null;
+  created_at?: string | null;
+  source_reviewed?: boolean;
   job_status: string;
 }
 
@@ -811,10 +813,17 @@ function JobsContent() {
                             <span>Posted {job.posted_date}</span>
                           </>
                         ) : null}
+                        {job.created_at ? (
+                          <>
+                            <span>·</span>
+                            <span>First discovered {job.created_at.slice(0, 10)}</span>
+                          </>
+                        ) : null}
                       </p>
                     </div>
                     <div className="flex shrink-0 flex-wrap items-center gap-2">
                       <Badge tone="indigo">{job.source}</Badge>
+                      {job.source_reviewed ? <Badge tone="green">Source checked</Badge> : null}
                       {job.remote_allowed ? <Badge tone="green">Remote</Badge> : null}
                     </div>
                   </div>

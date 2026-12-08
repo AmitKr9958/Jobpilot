@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Bot,
   BriefcaseBusiness,
+  ClipboardList,
   Clock,
   FileText,
   LayoutDashboard,
@@ -11,6 +13,7 @@ import {
   Search,
   Settings2,
   Sparkles,
+  Target,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useRequireAuth } from "@/lib/auth";
@@ -18,7 +21,10 @@ import { Loading } from "./ui";
 
 const navigation = [
   { href: "/overview", label: "Overview", icon: LayoutDashboard },
+  { href: "/recommended", label: "Recommended", icon: Target },
   { href: "/jobs", label: "Find jobs", icon: Search },
+  { href: "/interview", label: "Interview prep", icon: ClipboardList },
+  { href: "/assistant", label: "Career assistant", icon: Bot },
   { href: "/resume", label: "Resume studio", icon: FileText },
   { href: "/applications", label: "Applications", icon: BriefcaseBusiness },
   { href: "/automation", label: "Automation", icon: Clock },

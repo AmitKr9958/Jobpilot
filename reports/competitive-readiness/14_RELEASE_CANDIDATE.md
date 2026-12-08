@@ -4,61 +4,57 @@
 
 ---
 
-## 1. What changed
+## 1. Branch and versions
 
-| Component | Version | Change |
-|---|---|---|
-| Web application / backend | **3.1.1 (unchanged)** | no source change in this phase |
-| Chrome extension | **3.2.0 candidate** | source changed: skills/experience/education sync, no fabricated neutral AI score |
-| Docs/tooling | new | 15 competitive-readiness reports; E2E harness now 23 checks |
+| Item | Value |
+|---|---|
+| Branch | `competitive/3.2.0` (from `local-validation/3.1.1` @ `9022f6b`) |
+| Application release | **3.1.1** (tag/artifacts unchanged) |
+| Branch application changes | ranked recommendations endpoint + page, dashboard top matches, interview workspace, career assistant, job provenance UI |
+| Extension candidate | **3.2.0** (full profile sync; no fabricated AI score) |
+| Release tag | `v3.1.1` → `5460cc0…` (untouched) |
 
-Release must be described as **JobPilot Pro 3.2.0 candidate: application 3.1.1 + extension 3.2.0**. The verified `v3.1.1` tag, commit and published artifacts do **not** contain these changes and must not be presented as if they do.
+Application source changed on this branch. Version constants were deliberately not bumped in this pass; packaging this branch as a release requires a deliberate **3.2.0** version bump and a new tag after review. The verified 3.1.1 release must not be described as containing these features.
 
-## 2. Evidence for the candidate
+## 2. Evidence
 
 | Check | Result |
 |---|---|
-| Extension build 3.2.0 | exit 0, `dist/manifest.json` = 3.2.0 |
-| Extension E2E ×2 | **23/23 each**, exit 0 |
-| Extension sync improvement | skills=4, experience=1, education=1; matched skills > 0 |
-| Web E2E ×2 | 32/32 each (app unchanged) |
-| Backend regression | 153 passed / 0 failed |
-| No fabricated score | implemented; unavailable is explicit |
-| Human approval | verified; zero submissions |
+| Backend suite | **157 passed**, 0 failed, 5 skipped |
+| Recommendation tests | 4/4 |
+| New-page E2E | **12/12 twice** |
+| Web E2E | **32/32 twice** (one disclosed transient earlier) |
+| Extension E2E | 23/23 twice |
+| Frontend build / lint / tsc | exit 0 / 0 warnings / 0 errors |
+| Security | no Critical/High; open Low/Medium items documented |
 
-## 3. Candidate artifacts (built after this commit)
+## 3. Candidate artifacts (rebuilt after the final commit)
 
-| Artifact | Where |
+| Artifact | Location |
 |---|---|
-| Extension candidate ZIP | `releases/ai-jobpilot-pro-v3.2.0-extension-candidate.zip` (+ `.sha256`) |
 | Competitive source candidate | `releases/jobpilot-pro-3.1.1-competitive-source-candidate.zip` (+ `.sha256`) |
+| Extension 3.2.0 candidate | `releases/ai-jobpilot-pro-v3.2.0-extension-candidate.zip` (+ `.sha256`) |
 
-Original 3.1.1 artifacts are preserved unchanged. Hashes are recorded in the sidecars and in the final response.
+Original 3.1.1 artifacts were preserved and re-verified unchanged. Hashes are in the sidecars and the final summary.
 
-## 4. Branch / commits
+## 4. Preconditions to promote
 
-- Branch: `competitive/3.2.0` (from `local-validation/3.1.1` @ `9022f6b`)
-- Release tag untouched (`v3.1.1` → `5460cc0…`)
-- No push.
+1. Deliberate application version bump to 3.2.0 + new annotated tag.
+2. Remaining UX gaps: alert digests, resume diff/consistency, mock interview.
+3. Security hardening: nonce CSP, shared rate limiting (Redis approval), OpenAPI gating, MFA.
+4. `pg_trgm` index migration with rollback test.
+5. External validation: real ATS pages and live job providers; hosted staging (blocked).
 
-## 5. Preconditions to promote this candidate
-
-1. Validate real ATS adapters with authorized sandboxes.
-2. Validate live job providers with authorized credentials.
-3. Implement the high-value UX gaps (recommended feed, interview workspace, assistant page, alerts).
-4. Security hardening (CSP nonce, shared rate limit, OpenAPI gating, MFA) and `pg_trgm` index with rollback test.
-5. Hosted staging (currently blocked) and a full hosted acceptance run.
-
-## 6. Classification
+## 5. Classification
 
 | Class | Items |
 |---|---|
-| Implemented | extension 3.2.0 changes |
-| Tested | extension/web/backend suites |
-| Passed | all executed |
-| Not executable | provider/ATS/staging due to access |
-| Future | UX gaps and hardening |
+| Implemented | recommendations, interview, assistant, provenance, extension 3.2.0 |
+| Tested | all executed suites above |
+| Passed | yes |
+| Not executed | external providers/ATS, staging |
+| Future | alerts, resume diff, security hardening, versioned packaging |
 
-## 7. Verdict
+## 6. Verdict
 
-**Candidate only** — a tested local extension improvement on top of the unchanged 3.1.1 application. Not a promoted release.
+**Candidate only** — tested local improvements on a dedicated branch; not a promoted release.

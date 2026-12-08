@@ -1,54 +1,49 @@
 # 12 — E2E AND REGRESSION RESULTS
 
-**Phase 16.** Exact runs executed in this competitive phase.
+**Phase 16.** Updated after the second implementation pass (recommendations, interview, assistant, provenance).
 
 ---
 
-## 1. Summary
+## 1. Final results
 
-| Suite | Runs | Passed | Failed | Skipped | Exit | Window |
-|---|---:|---:|---:|---:|---:|---|
-| Web E2E (Chrome 158) | 2 | **32, 32** | 0 | 0 | 0 | 21:48:35–21:50:29 |
-| Extension E2E (3.2.0 candidate) | 2 | **23, 23** | 0 | 0 | 0 | 21:52:36–21:53:55 |
-| Backend pytest | 1 | **153** | 0 | 5 | 0 | 21:55:30–21:57:37 |
-| Extension build | 1 | — | 0 | — | 0 | - |
-| Frontend build / lint / tsc | unchanged source; previously verified | — | 0 | — | 0 | - |
-| Live local AI suite | prior run, unchanged code | 3 | 0 | 0 | 0 | 159 s |
+| Suite | Runs | Passed | Failed | Skipped | Exit |
+|---|---:|---:|---:|---:|---:|
+| Backend pytest | 1 | **157** | 0 | 5 | 0 |
+| New competitive-pages E2E (Chrome) | 2 | **12, 12** | 0 | 0 | 0 |
+| Full web E2E (Chrome) | 2 (final) | **32, 32** | 0 | 0 | 0 |
+| Extension E2E (3.2.0 candidate) | 2 | **23, 23** | 0 | 0 | 0 |
+| Frontend build / ESLint+tsc | 1 | pass | 0 | — | 0 |
+| Live local AI suite (prior run, same code) | 1 | 3 | 0 | 0 | 0 |
 
-Logs: `tmp/competitive-web-e2e-{1,2}.log`, `tmp/competitive-ext-e2e-{1..4}.log`, `tmp/competitive-backend-pytest.log`, `tmp/competitive-ext-build*.log`.
-Artifacts: `tmp/e2e/2026-12-08T16-18-36-888Z`, `…16-19-45-438Z`, `tmp/extension-e2e/artifacts-{1..4}`.
+Backend: 157 passed includes 4 new recommendation tests. Logs: `tmp/competitive2-backend-pytest.log`, `tmp/competitive-pages-run-{1,2}.log`, `tmp/competitive3-web-e2e-{1,2}.log`, `tmp/competitive-ext-e2e-{1..4}.log`, `tmp/competitive2-frontend-build2.log`, `tmp/competitive2-frontend-lint.log`.
 
-## 2. What the extension runs prove (23 checks each)
+## 2. Transient failure disclosed
 
-- Real Chrome 158.0.8127.108; MV3 candidate **3.2.0** loaded via CDP.
-- Authentication: encrypted backend session; sync of jobs (54), profile, **skills (4)**, **experience (1)**, **education (1)**, applications.
-- Detection: mock job posting detected and stored with title/company/location.
-- Matching: explainable `MATCH_SCORE` with 12 factors, missing skills, explanations, and **matched skills > 0** (the new sync improvement).
-- Autofill: 6 verified fields, sensitive/ambiguous withheld, zero submissions before/after authorization.
-- UI: popup renders, no page errors.
-- Restart: extension reloads and storage persists.
+During the first regression batch (run concurrently with the new-page suite), the web E2E had **one** failure: `S02_invalid_credentials` timed out waiting for the login alert. A manual wrong-password request immediately after returned the correct `401 {"detail":"Incorrect email or password"}`, and two isolated consecutive re-runs passed **32/32 each**. It is recorded as a transient/load-related flake, not hidden and not used to downgrade assertions.
 
-## 3. What the web runs prove (32 checks each)
+## 3. New-page E2E checks (12 per run)
 
-Full journey: registration/login, dashboard, résumé upload/parse/sections, profile, preferences, search, match, save, application create, confirmation gate (disabled twice), authorized submit, status update, analytics, refresh/re-login persistence, responsive viewport, invalid credentials, unauthorized access, expired session, network failure, duplicate protections, and zero unexpected console/page/server errors.
+1. `/recommended` heading + ranked results or documented empty state.
+2. Match evidence rendered (matched/missing skills or rationale).
+3. Save action returns a confirmation.
+4. Dashboard "Top matches for you" renders.
+5. Interview page STAR checklist (≥4 items).
+6. Interview target-role form present.
+7. Assistant grounded quick prompt present.
+8. Assistant chat input present.
+9. Job provenance text ("First discovered YYYY-MM-DD") rendered on jobs list.
+10. Navigation exposes Recommended / Interview prep / Career assistant.
+11. No console errors.
+12. No page errors.
 
-## 4. Skipped tests (not counted as passes)
+## 4. Extension results (unchanged candidate 3.2.0)
 
-| Skip | Reason |
-|---|---|
-| 2 PostgreSQL modules | opt-in; executed separately in prior/current phases (12/12, 8/8) |
-| 3 live-AI tests | gated by `RUN_AI_LIVE`; executed separately with local Ollama: **3/3 passed** |
+Two consecutive 23/23 runs in Chrome 158: load, encrypted session, sync (jobs=54, profile, **skills=4**, **experience=1**, **education=1**, applications), detection, explainable match with matched skills > 0, approval-gated autofill, zero submissions, popup render, restart persistence.
 
 ## 5. Not executed
 
-| Item | Status |
-|---|---|
-| Real third-party ATS pages | NOT EXECUTED (no authorized sandbox) |
-| Live remote job discovery | NOT EXECUTED (external providers) |
-| Multi-step/dynamic real forms | NOT EXECUTED |
-| Real job submission | NEVER (policy) |
-| Hosted staging | BLOCKED |
+Real ATS pages, multi-step real forms, live job providers (external access blocked); AI-generated interview prep through the UI (CPU latency); alert digests and resume diff (not implemented).
 
 ## 6. Verdict
 
-**PASS** — two consecutive web suites and two consecutive extension suites, zero failures, and verified improvement in extension matching quality.
+**PASS** on every locally executable suite, with the transient flake disclosed and two clean consecutive final web runs.

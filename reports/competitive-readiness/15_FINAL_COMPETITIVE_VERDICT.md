@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-08
 **Branch:** `competitive/3.2.0`
-**Application:** JobPilot Pro **3.1.1** (unchanged)
+**Application:** JobPilot Pro **3.1.1** release (unchanged tag/artifacts) + competitive feature candidate on branch
 **Extension candidate:** **3.2.0**
 **Chrome:** 158.0.8127.108 (only supported browser)
 **Staging:** **NOT DEPLOYED — AUTHORIZATION AND INFRASTRUCTURE BLOCKED**
@@ -11,67 +11,59 @@
 
 # VERDICT
 
-# C — MAJOR FUNCTIONAL GAPS
+# B — COMPETITIVE PRODUCT CONDITIONALLY VERIFIED
 
-The core platform is real and works: a professional web app with genuine discovery, explainable matching, résumé management, saved jobs, a full application CRM, analytics, and a real MV3 Chrome extension that detects, matches, autofills under approval, syncs the full professional profile, and cannot submit on its own. Two consecutive web suites (32/32) and two consecutive extension suites (23/23) passed, with 153 backend tests green.
+The core product works end to end and the previously missing high-value workspaces are now implemented and tested. Remaining gaps are medium/low-value internal features plus **externally blocked** validation (real ATS pages, live job providers, hosted staging).
 
-It is **not** yet Jobright-competitive because several **required product modules remain unbuilt**, and external validation is blocked:
+## What is implemented and verified
 
-- no ranked "recommended jobs" feed (Jobright's central experience),
-- no dedicated Interview Preparation workspace,
-- no dedicated AI Career Assistant page,
-- no alert digest scheduler,
-- no side-by-side résumé diff / factual-consistency checker,
-- real ATS adapters and live job sources unvalidated (external access blocked).
-
-## What this phase actually delivered
-
-| Change | Evidence |
+| Capability | Evidence |
 |---|---|
-| Extension sync now imports **skills, work experience, education** from the backend | E2E: `skillsSynced=4`, `experienceSynced=1`, `educationSynced=1`; matched skills > 0 |
-| Extension no longer fabricates a **neutral 50** when AI is unavailable | `generateJobMatchScore → number | null`; unavailable stored explicitly |
-| Extension candidate **3.2.0** built and tested | 23/23 twice in real Chrome |
-| Competitive benchmark and honest gap analysis | `01`, `02` reports |
+| Ranked recommendations | `GET /jobs/recommended` (deterministic, explainable, user-scoped) + `/recommended` page + dashboard "Top matches" — 4 backend tests, new-page E2E |
+| Interview preparation workspace | `/interview`: job-specific prep, focus skills, STAR checklist, recorded rounds — new-page E2E |
+| Career assistant workspace | `/assistant`: grounded chat over authenticated data, provider badge, graceful unavailable state — new-page E2E |
+| Job provenance UI | posted date + first-discovered date + source + "Source checked" on job cards — new-page E2E |
+| Extension full-profile sync | skills/experience/education synced; matched skills > 0 — 23/23 E2E twice |
+| No fabricated AI score | explicit `matchScoreUnavailable` instead of neutral 50 |
+| Existing core | resume studio, discovery/search, saved jobs, tracker + confirmation gate, analytics, local AI |
 
-## Comparison matrix
+## Test evidence
 
-| Capability | Jobright (public) | JobPilot implemented | JobPilot tested | Remaining gap |
-|---|---|---|---|---|
-| AI job match | Verified | Explainable 12-factor matcher (web + extension) | PASS | Ranked feed / AI narrative |
-| Resume AI | Verified | Parse, sections, versions, tailoring endpoint | PASS (upload/parse); tailoring endpoint not UI-tested | Diff + consistency check |
-| Job autofill | Verified | Universal engine, field classifier, approval gate | PASS on local mock | Real ATS / multi-step |
-| Orion copilot | Verified | Career-assistant endpoint over real data | Backend PASS; no UI | Dedicated assistant page |
-| Insider/referral | Verified | Not implemented | — | Major |
-| H-1B filtering | Verified | Not implemented | — | Medium |
-| Interview questions | Verified | Interview-prep endpoint + CRM tracking | Backend PASS; no workspace UI | Interview workspace |
-| Job tracker | Verified | Full pipeline + events + analytics | PASS | Advanced analytics |
-| Cover letter | Verified | Local AI generation | PASS | Provenance echo |
-| AI apply/agent | Verified | Human-approved workflow; no auto-submit | PASS (safety) | Deliberate difference |
-| Chrome extension | Verified | Real MV3, detection, sync, autofill | PASS | Provider validation |
-| Alerts | Not publicly verifiable | Saved searches + notification APIs | Partial | Digest scheduler |
-
-## Differentiators where JobPilot is stronger
-
-- **Explainability**: deterministic factor-level scores with matched/missing skills and reasons, independent of AI availability.
-- **Candidate-controlled automation**: every field reviewable; sensitive/ambiguous fields withheld; zero automatic submissions.
-- **Transparent AI status**: no fabricated neutral score; AI availability is separate from deterministic scoring.
-- **Local-first AI**: free Ollama integration verified, no paid dependency.
-
-## Evidence summary
-
-| Area | Result |
+| Suite | Result |
 |---|---|
-| Web E2E | 32/32 twice |
-| Extension E2E (3.2.0) | 23/23 twice |
-| Backend tests | 153 passed / 5 skipped / 0 failed |
-| Profile-sync improvement | verified (skills/experience/education; matched skills > 0) |
-| Security | 23/23 probes; no Critical/High; open Low/Medium hardening |
-| Release integrity | v3.1.1 tag/artifacts untouched |
+| Backend pytest | **157 passed** / 0 failed / 5 skipped |
+| New-page E2E | **12/12 twice** |
+| Web E2E | **32/32 twice** (one disclosed transient under concurrent load) |
+| Extension E2E (3.2.0) | **23/23 twice** |
+| Frontend build / ESLint / tsc | pass / 0 warnings / 0 errors |
+| Live local AI | 3/3 (prior run, same code) |
 
-## Not executed / blocked
+## Jobright comparison (public evidence)
 
-Real ATS pages and live job providers (no authorized access), multi-step real forms, hosted staging. Interview/career/alerts UX not built. These are why the verdict is C, not A/B.
+| Capability | Jobright public | JobPilot now | Remaining gap |
+|---|---|---|---|
+| AI job match | ✓ | Deterministic explainable match + ranked feed | AI-narrated ranking |
+| Resume AI | ✓ | Parse/sections/versions/tailoring API | Diff + consistency checker |
+| Job autofill | ✓ | Verified on mock; approval gate | Real ATS validation (blocked) |
+| Career copilot | ✓ | `/assistant` grounded chat | Long-term memory, streaming |
+| Interview prep | ✓ | `/interview` v1 | Mock interview/feedback |
+| Job tracker | ✓ | Full CRM + analytics | Advanced stage analytics |
+| Cover letter | ✓ | Local AI generation | Provenance echo |
+| Alerts | not public | Saved searches + notification APIs | Digest scheduler |
+| Referral / H-1B | ✓ | Not implemented | Product gap |
+
+**Differentiators:** explainable factor-level matching, candidate-controlled automation (no auto-submit), transparent AI availability, local-first AI with zero paid dependency.
+
+## Remaining gaps (documented, non-critical or blocked)
+
+Alert digests, side-by-side resume diff/consistency, cross-source fuzzy dedupe, mock interview, nonce CSP, shared rate limiting (Redis requires approval), OpenAPI gating, MFA, `pg_trgm` index; real ATS/live providers/staging are **externally blocked**.
+
+## Safety and integrity
+
+- No deployment, push, cloud resource, paid AI, or real application submission occurred.
+- `v3.1.1` tag, release commit and both original artifacts are unchanged and re-verified.
+- The candidate branch is separate; the verified release is not described as containing these features.
 
 ## Final statement
 
-JobPilot Pro is a genuine working product with a trustworthy, explainable, privacy-conscious core and a real Chrome extension — but it is **not yet Jobright-competitive** until the recommendation feed, interview/assistant workspaces, alerts and real provider/ATS validation are completed. No deployment, push, paid AI, or fabricated capability is claimed.
+JobPilot Pro is now a credible Jobright-style product for its core workflows: ranked explainable recommendations, resume studio, discovery, tracker, interview prep, grounded career assistant, and a real Chrome extension that syncs the full profile and never submits without explicit human approval. It is **conditionally verified** because external ATS/provider validation and hosted staging remain blocked and a few secondary modules are still future work.

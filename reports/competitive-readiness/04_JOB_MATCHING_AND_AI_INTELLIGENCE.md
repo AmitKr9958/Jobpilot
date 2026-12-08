@@ -51,6 +51,13 @@ This satisfies the product rule: never silently return a neutral score.
 
 Preferences (roles, locations, remote/hybrid/onsite, salary, experience, industry, skills, employment type, exclusions) are stored per user and consumed by the matcher and search. Users can edit them at any time via Settings; no preference is invented.
 
+## 4b. Ranked recommendation feed (implemented this pass)
+
+`GET /api/v1/jobs/recommended` scores up to 100 active jobs with the same deterministic engine and
+returns them sorted by match percent, each with the `job` and its explainable `match` payload. The
+`/recommended` page and the dashboard "Top matches for you" preview consume it; saving a job from the
+list uses the normal saved-jobs API. Covered by 4 backend tests and the new-page E2E.
+
 ## 5. Classification
 
 | Class | Items |
