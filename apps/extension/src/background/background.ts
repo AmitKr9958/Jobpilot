@@ -24,7 +24,7 @@ import { listCredentialMeta, putCredential, deleteCredential, getCredential, red
 import { valueForProfile, validateValue, classifyField } from "../lib/field-classifier";
 import { getWorkflow, saveWorkflow, authorizeFinalSubmit, resetWorkflow, newWorkflow } from "../lib/workflow";
 import { parseResume, parseResumeFile } from "../lib/resume-parser";
-import { getProfile as getProfileManager, updateProfileSection, addExperience, updateExperience, removeExperience, addEducation, addSkill, addCertification, addProject, addAchievement, addApprovedAnswer, findApprovedAnswer, incrementAnswerUsage, addResumeMetadata, updateResumeMetadata, getMasterResume, getProfileForAutofill } from "../lib/profile-manager";
+import { getProfile as getProfileManager, saveProfile as saveProfileManager, updateProfileSection, addExperience, updateExperience, removeExperience, addEducation, addSkill, addCertification, addProject, addAchievement, addApprovedAnswer, findApprovedAnswer, incrementAnswerUsage, addResumeMetadata, updateResumeMetadata, getMasterResume, getProfileForAutofill } from "../lib/profile-manager";
 import { upsertAnswer, findAnswer, getSuggestedAnswer, editAnswer, deleteAnswer, getAnswerLibrary, getAnswersByCategory, exportAnswerLibrary, importAnswerLibrary, getAnswerStats } from "../lib/answer-library";
 import { createApplication, isDuplicateApplication, updateApplicationStatus, addApplicationNote, addFollowUp, completeFollowUp, addInterviewRound, updateInterviewRound, setOfferDetails, getApplication, getApplications, getApplicationsByStatus, getUpcomingFollowUps, getApplicationStats, exportApplications, importApplications, deleteApplication } from "../lib/application-tracker";
 import { detectFormSteps, getNextAutofillAction } from "../lib/step-detector";
@@ -508,7 +508,14 @@ async function handleDetectJob(
 
     const jobData = response.data;
     const matchScore = await generateJobMatchScore(jobData);
-    const enriched = { ...jobData, matchScore, detectedAt: new Date().toISOString() };
+    const enriched: any = { ...jobData, detectedAt: new Date().toISOString() };
+    // Never fabricate a neutral score when the AI provider is unavailable.
+    // The deterministic MATCH_SCORE message remains the source of truth.
+    if (typeof matchScore === "number") {
+      enriched.matchScore = matchScore;
+    } else {
+      enriched.matchScoreUnavailable = true;
+    }
     const jobId = await storeJob(enriched);
     sendResponse({ type: "JOB_DETECTED", data: { ...enriched, jobId }, success: true });
   } catch (error) {
@@ -1147,6 +1154,9 @@ async function handleSyncWithBackend(
     }
 
     let profileSynced = false;
+    let skillsSynced = 0;
+    let experienceSynced = 0;
+    let educationSynced = 0;
     let applicationsSynced = 0;
     if (token) {
       try {
@@ -1179,6 +1189,85 @@ async function handleSyncWithBackend(
         }
       } catch { /* non-fatal profile sync */ }
 
+      // Skills / experience / education are stored by the web app as separate
+      // entities. Import them into the extension's CandidateProfile so the
+      // deterministic matcher and autofill use the same facts as the website.
+      try {
+        const [skillsRes, experienceRes, educationRes] = await Promise.all([
+          fetch(`${base}/api/v1/users/me/skills?page=1&page_size=100`, { headers }),
+          fetch(`${base}/api/v1/users/me/work-experience?page=1&page_size=100`, { headers }),
+          fetch(`${base}/api/v1/users/me/education?page=1&page_size=100`, { headers }),
+        ]);
+        const currentProfile = await getProfileManager();
+        const mergedProfile: any = { ...currentProfile, updatedAt: new Date().toISOString() };
+        const items = (payload: any): any[] =>
+          Array.isArray(payload) ? payload : Array.isArray(payload?.items) ? payload.items : [];
+
+        const categoryFor = (raw: any): any => {
+          const value = String(raw || "").toLowerCase();
+          if (value.includes("tool")) return "tools";
+          if (value.includes("soft")) return "soft";
+          if (value.includes("lang")) return "languages";
+          if (value.includes("frame")) return "frameworks";
+          if (value.includes("database") || value.includes("data")) return "databases";
+          if (value.includes("cloud")) return "cloud";
+          return "technical";
+        };
+        const proficiencyFor = (raw: any): any => {
+          const n = Number(raw);
+          if (n >= 4) return "expert";
+          if (n >= 3) return "advanced";
+          if (n >= 2) return "intermediate";
+          return "beginner";
+        };
+        const asArray = (raw: any): string[] => {
+          if (Array.isArray(raw)) return raw.map((v) => String(v));
+          if (typeof raw === "string" && raw.trim()) return raw.split(/\n+/).map((v) => v.trim()).filter(Boolean);
+          return [];
+        };
+
+        if (skillsRes.ok) {
+          const skills = items(await skillsRes.json()).map((s: any) => ({
+            id: String(s.id),
+            name: String(s.name || ""),
+            category: categoryFor(s.category),
+            proficiency: proficiencyFor(s.proficiency),
+          })).filter((s: any) => s.name);
+          mergedProfile.skills = skills;
+          skillsSynced = skills.length;
+        }
+        if (experienceRes.ok) {
+          const experience = items(await experienceRes.json()).map((e: any) => ({
+            id: String(e.id),
+            title: String(e.designation || ""),
+            company: String(e.company || ""),
+            location: String(e.location || ""),
+            startDate: e.start_date ? String(e.start_date).slice(0, 7) : "",
+            endDate: e.end_date ? String(e.end_date).slice(0, 7) : "",
+            description: asArray(e.responsibilities).concat(asArray(e.description)),
+            technologies: [],
+            achievements: asArray(e.achievements),
+            isCurrent: e.current === true,
+          }));
+          mergedProfile.experience = experience;
+          experienceSynced = experience.length;
+        }
+        if (educationRes.ok) {
+          const education = items(await educationRes.json()).map((ed: any) => ({
+            id: String(ed.id),
+            degree: String(ed.degree || ""),
+            field: String(ed.field_of_study || ""),
+            institution: String(ed.school || ""),
+            location: "",
+            graduationDate: ed.end_date ? String(ed.end_date).slice(0, 7) : "",
+            gpa: ed.gpa != null ? String(ed.gpa) : "",
+          }));
+          mergedProfile.education = education;
+          educationSynced = education.length;
+        }
+        await saveProfileManager(mergedProfile);
+      } catch { /* non-fatal skills/experience sync */ }
+
       try {
         const appRes = await fetch(`${base}/api/v1/applications?page=1&page_size=50`, { method: "GET", headers });
         if (appRes.ok) {
@@ -1197,6 +1286,9 @@ async function handleSyncWithBackend(
       type: "SYNC_COMPLETE",
       jobsSynced: jobs.length,
       profileSynced,
+      skillsSynced,
+      experienceSynced,
+      educationSynced,
       applicationsSynced,
       success: true,
     });
@@ -1212,23 +1304,26 @@ async function handleSyncWithBackend(
 
 // ─── Helper Functions ───
 
-async function generateJobMatchScore(jobData: any): Promise<number> {
+async function generateJobMatchScore(jobData: any): Promise<number | null> {
   try {
     const profile = await getProfile();
-    if (!profile) return 0;
+    if (!profile) return null;
 
     const result = await generateWithRouter(
       "job_matching",
       "You are a job matching expert. Return ONLY a number between 0 and 100.",
       `Analyze the job match between this job and candidate profile. Return ONLY a number between 0 and 100.\nJob: ${jobData.title || ""}\nDescription: ${(jobData.description || "").slice(0, 4000)}\nProfile: ${JSON.stringify(profile)}`
     );
-    if (!result.success) return 50;
+    if (!result.success) return null;
     const match = (result.content || "").match(/\b(\d{1,3})\b/);
-    const raw = match ? Number(match[1]) : 50;
+    if (!match) return null;
+    const raw = Number(match[1]);
+    if (!Number.isFinite(raw)) return null;
     return Math.min(100, Math.max(0, raw));
   } catch (error) {
-    console.error("[JobPilot Pro] Match score generation error:", error);
-    return 50; // Default neutral score
+    console.error("[JobPilot Pro] Match score generation failed:", error);
+    // Unavailable is reported explicitly instead of a fabricated 50.
+    return null;
   }
 }
 

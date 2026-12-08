@@ -130,6 +130,27 @@ async function main() {
       bio_summary: "BI lead with 7 years in Power BI, DAX, SQL and Microsoft Fabric.",
     }),
   });
+  // Structured profile entities used by the web app; the extension sync must
+  // import these so both products match against identical facts.
+  for (const name of ["Power BI", "DAX", "SQL", "Microsoft Fabric"]) {
+    await fetch(`${API}/api/v1/users/me/skills`, {
+      method: "POST", headers: H,
+      body: JSON.stringify({ name, category: "technical", proficiency: 4, is_core: true }),
+    });
+  }
+  await fetch(`${API}/api/v1/users/me/work-experience`, {
+    method: "POST", headers: H,
+    body: JSON.stringify({
+      company: "Northwind Analytics", designation: "Senior Power BI Developer",
+      location: "Noida, India", start_date: "2019-04-01", current: true,
+      responsibilities: "Owned Power BI semantic models, DAX measures and SQL pipelines.",
+      achievements: "Cut dashboard load time by 40%.",
+    }),
+  });
+  await fetch(`${API}/api/v1/users/me/education`, {
+    method: "POST", headers: H,
+    body: JSON.stringify({ school: "Delhi Technological University", degree: "B.Tech", field_of_study: "Computer Science", end_date: "2016-06-01" }),
+  });
   const resumeTxt = "Aarav Sharma\nSenior Power BI Developer\nSkills: Power BI, DAX, SQL, Microsoft Fabric, Azure Data Factory\n7 years experience\n";
   const fd = new FormData();
   fd.append("file", new Blob([resumeTxt], { type: "text/plain" }), "aarav_resume.txt");
@@ -176,6 +197,11 @@ async function main() {
     sync?.success === true && Number(sync.jobsSynced) > 0 && sync.profileSynced === true,
     `jobs=${sync?.jobsSynced} profile=${sync?.profileSynced} apps=${sync?.applicationsSynced}`,
   );
+  check(
+    "extension_integrated_profile_sync",
+    Number(sync?.skillsSynced) >= 4 && Number(sync?.experienceSynced) >= 1 && Number(sync?.educationSynced) >= 1,
+    `skills=${sync?.skillsSynced} experience=${sync?.experienceSynced} education=${sync?.educationSynced}`,
+  );
   check("extension_application_sync", Number(sync?.applicationsSynced) >= 1, `applications=${sync?.applicationsSynced}`);
 
   const storedProfile = await ext.evaluate(() => new Promise((r) => chrome.storage.local.get(["profile"], r)));
@@ -217,6 +243,11 @@ async function main() {
       Array.isArray(mr?.missingSkills) &&
       (Array.isArray(mr?.reasonsToApply) || Array.isArray(mr?.reasonsToAvoid)),
     `score=${mr?.score} category=${mr?.category} factors=${mr?.factors?.length} missing=${mr?.missingSkills?.length} matching=${mr?.matchingSkills?.length}`,
+  );
+  check(
+    "match_uses_synced_profile_skills",
+    Array.isArray(mr?.matchingSkills) && mr.matchingSkills.length > 0,
+    `matchingSkills=${JSON.stringify((mr?.matchingSkills || []).slice(0, 6))}`,
   );
 
   // ── Autofill on the mock application form ─────────────────────────────────
