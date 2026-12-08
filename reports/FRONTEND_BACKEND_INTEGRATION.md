@@ -75,7 +75,7 @@ Unauthenticated probes (all protected endpoints):
 | Data refresh | Save/update actions re-fetch and re-render without a full reload |
 | Navigation | All shell routes (`/overview`, `/jobs`, `/resume`, `/applications`, `/automation`, `/settings`) resolve; no 404 route observed |
 | Hydration | Zero page errors in the whole E2E journey (`D02`) |
-| Console | Zero console errors after fixing the favicon and preferences 404 (`D01`) |
+| Console | **No unexpected console errors** on the main journey after fixing the favicon and preferences 404 (`D01`). The single remaining main-journey entry is the optional Ollama companion probe to `127.0.0.1:11435` (`ERR_CONNECTION_REFUSED`), which the UI is designed to report as offline. Other contexts log only deliberate failures (wrong-password 401, forced network abort, duplicate 409). |
 
 ## 5. Backend routes not referenced by the web UI
 

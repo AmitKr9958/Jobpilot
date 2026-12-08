@@ -33,7 +33,7 @@ This is a statement about the verified local artifact. **It is not a claim that 
 | Dashboard and analytics work | **PASS** | `/analytics/dashboard` 200 before/after restart; charts render in Chrome |
 | Chrome E2E journey passes | **PASS** | **32/32 checks**, exit 0 |
 | No critical security issue remains | **PASS** | `reports/SECURITY_AUDIT.md` |
-| No unresolved critical runtime error | **PASS** | 0 console errors, 0 page errors, 0 5xx in E2E |
+| No unresolved critical runtime error | **PASS** | 0 unexpected console errors (only the documented optional-companion probe), 0 page errors, 0 5xx in E2E |
 | Release artifact reproducible and verified | **PASS** | `git archive` source ZIP + extension ZIP, SHA-256 recorded |
 | Database migration readiness | **PASS** | fresh DB → `alembic upgrade head` → 39 tables at `e3f7a9c1b204`, identical to the E2E DB |
 

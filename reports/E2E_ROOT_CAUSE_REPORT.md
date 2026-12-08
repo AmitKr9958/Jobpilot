@@ -86,7 +86,9 @@ The first two E2E runs exposed problems in the *suite itself*. They were fixed b
 | Network failure | aborted job API surfaces an error banner, not a blank page | PASS |
 | Duplicate application | second `Track` → "already exists" | PASS |
 | Duplicate submission | submitted record cannot be re-submitted from the UI | PASS |
-| Diagnostics | 0 console errors, 0 page errors, 0 5xx, 0 unexpected failed requests | **4/4 PASS** |
+| Diagnostics | **0 unexpected** console errors (the only main-journey entry is the documented optional-companion `ERR_CONNECTION_REFUSED` on `127.0.0.1:11435`), 0 page errors, 0 5xx, 0 unexpected failed requests (navigations aborts classified) | **4/4 PASS** |
+
+Raw diagnostic tally for transparency: 5 console entries across all three browser contexts — 1 optional-companion probe (main journey), 1 deliberate wrong-password **401** (`S02`), 2 deliberately aborted job requests (`S05`) and 1 deliberate duplicate-application **409** (`S06`). None originate from a normal user action on the main journey, and `D01`/`D04` assert specifically that the **unexpected** sets are empty.
 
 **Nothing was mocked, skipped, or bypassed.** Live discovery against external job providers was intentionally *not* part of the gate (it depends on third-party uptime and is not required to prove the product journey); the registry already contained 50+ real ingested records.
 
