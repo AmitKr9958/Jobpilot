@@ -1,0 +1,74 @@
+# PROPOSED staging blueprint — NOT APPLIED, NOT DEPLOYED.
+#
+# Differences from render.yaml (root):
+#   * unique service name (cannot collide with the existing/production service)
+#   * paid plan required for a persistent disk
+#   * persistent disk mounted at the application's ARTIFACTS_DIR
+#   * autoDeploy disabled (deployments are manual until approved)
+#   * paid/hosted AI explicitly disabled (no Groq, no API key)
+#   * staging-only database and CORS supplied as secrets (sync: false)
+#
+# Do not apply this file until the deployment plan is approved.
+
+services:
+  - type: web
+    name: jobpilot-pro-api-staging-v311
+    runtime: docker
+    plan: starter                     # free plan cannot attach a disk
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/ready
+    autoDeploy: false                 # manual deploy of the approved commit only
+    disk:
+      name: jobpilot-artifacts-staging
+      mountPath: /app/data/artifacts
+      sizeGB: 1
+    envVars:
+      - key: ENVIRONMENT
+        value: staging
+      - key: CREATE_ALL_ON_START
+        value: "false"
+      - key: ARTIFACTS_DIR
+        value: /app/data/artifacts
+      - key: GIT_COMMIT
+        value: 5460cc08200a9a14c306d8454f238c5f48ec3d6b
+      - key: SCHEDULER_ENABLED
+        value: "false"
+      - key: TRUSTED_PROXY_COUNT
+        value: "1"
+      # Registration must work without SMTP on staging.
+      - key: EMAIL_VERIFICATION_REQUIRED
+        value: "false"
+      # Secrets: entered in the dashboard, never committed.
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: RESUME_ENCRYPTION_KEY
+        generateValue: true
+      - key: OAUTH_ENCRYPTION_KEY
+        generateValue: true
+      - key: BACKEND_CORS_ORIGINS
+        sync: false
+      # AI stays disabled: loopback provider is unreachable from Render and is
+      # never exposed publicly. No paid provider key is configured.
+      - key: AI_PROVIDER
+        value: ollama
+      - key: AI_BASE_URL
+        value: http://127.0.0.1:11434/v1
+      - key: AI_PROXY_ALLOWED_HOSTS
+        value: 127.0.0.1,localhost,::1
+      - key: AI_LOG_CONTENT
+        value: "false"
+      - key: AI_FALLBACK_MODE
+        value: template
+      # Consumed only by the proposed migration guard (deploy/entrypoint.staging.sh).
+      # They are inert until the image is changed to use that entrypoint.
+      - key: ALLOW_AUTO_MIGRATIONS
+        value: "false"
+      - key: EXPECTED_DB_HOST
+        sync: false
+      - key: EXPECTED_DB_NAME
+        value: jobpilot_staging
+      - key: EXPECTED_ALEMBIC_REVISION
+        value: e3f7a9c1b204
