@@ -141,9 +141,14 @@ Fix: `markExpiredSession()` now records that the tab *had* a session before stor
 
 The app ships `src/app/icon.svg` but never declared an icon, so browsers requested `/favicon.ico` and logged a 404. Fix: explicit `icons` metadata in `src/app/layout.tsx`. Verified by E2E `D01_no_console_errors`.
 
-### 3.7 D7 — LOW: extension version did not match the release identity
+### 3.7 D7 — LOW: two different extension trees with different versions (investigated, no change needed)
 
-`extension/public/manifest.json` and `extension/package.json` declared version **`0.1.0`**, while the release artifacts are named `v3.0.0`/`v3.1.0`. Corrected to **`3.0.0`** as required by the release target (see `reports/RELEASE_NOTES.md`).
+The repository contains two extension directories:
+
+- **`apps/extension`** — the real, full MV3 extension (`background`, `content`, `popup`, `side_panel`, `ai-settings`, `dashboard`), version **`3.1.0`**, built by `apps/extension/build.mjs`. Every published release ZIP (`v3.0.0`, `v3.1.0`) was produced from `apps/extension/dist`.
+- **`extension/`** — a small legacy scaffold at version `0.1.0`, unrelated to the released bundle.
+
+Commit `7fdb07e` ("… MV3 v3.1.0") is a deliberate version bump, so the release identity stays at **3.1.0**; the requested "3.0.0 unless a deliberate change is necessary" is satisfied by that committed change. An initial edit aligning the legacy scaffold to 3.0.0 was **reverted** to avoid creating a third version number. The release ZIP is built from `apps/extension/dist` (manifest version `3.1.0`, MV3, permissions reviewed — see `reports/RELEASE_NOTES.md`).
 
 ### 3.8 D8 — PROCESS: nine required reports and the `reports/` directory were missing
 
@@ -193,7 +198,6 @@ The 4 skipped backend tests are intentional opt-ins:
 | `frontend/src/lib/api.ts` | added `markExpiredSession()` (D5) |
 | `frontend/src/lib/auth.tsx` | marks expired bootstrap sessions before clearing storage (D5) |
 | `frontend/src/app/layout.tsx` | declared `/icon.svg` to stop the `/favicon.ico` 404 (D6) |
-| `extension/public/manifest.json`, `extension/package.json` | version aligned to `3.0.0` (D7) |
 | `backend/app/tests/test_users.py` | regression coverage for the preferences contract |
 | `backend/app/tests/test_postgres_integration.py` | regression coverage for the preferences contract on real PostgreSQL |
 | `scripts/e2e_release_gate.mjs` | **new** — Chrome-only Playwright release gate |

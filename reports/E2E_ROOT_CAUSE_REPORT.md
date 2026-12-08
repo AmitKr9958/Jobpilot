@@ -92,7 +92,9 @@ The first two E2E runs exposed problems in the *suite itself*. They were fixed b
 
 ## 6. Evidence
 
-- `tmp/e2e/2026-12-08T07-23-48-014Z/results.json` — per-check results.
-- `tmp/e2e/2026-12-08T07-23-48-014Z/journey-trace.zip` — Playwright trace.
-- `tmp/e2e/2026-12-08T07-23-48-014Z/responsive_390x844.png` — responsive screenshot.
+- `tmp/e2e/2026-12-08T07-59-46-022Z/results.json` — final run, 32/32 (committed revision `85d9c57`).
+- `tmp/e2e/2026-12-08T07-59-46-022Z/journey-trace.zip` — Playwright trace.
+- `tmp/e2e/2026-12-08T07-23-48-014Z/results.json` — first fully green run (same suite).
+- `tmp/e2e/2026-12-08T07-59-46-022Z/responsive_390x844.png` — responsive screenshot.
 - `tmp/logs/e2e_run1.log`, `e2e_run2.log`, `e2e_run3.log` — progression 15/31 → 24/32 → 32/32.
+- `tmp/e2e/fatal.json` — absent (no fatal error occurred).
