@@ -62,6 +62,13 @@ if _IS_DEPLOYED_ENV:
 
     validate_encryption_configuration()
 
+# Fail closed if a deployed environment would silently rely on process-local
+# rate limiting (not shared across workers).
+if _IS_DEPLOYED_ENV:
+    from .core import rate_limit as _rate_limit
+
+    _rate_limit.assert_production_configuration()
+
 
 from sqlalchemy import text
 from sqlalchemy import inspect as sqlalchemy_inspect
@@ -112,6 +119,11 @@ app = FastAPI(
         "Docs: /docs | OpenAPI: /openapi.json"
     ),
     lifespan=lifespan,
+    # Documentation is a local-development affordance; disabled by default in
+    # deployed environments so the API schema is not publicly enumerable.
+    docs_url="/docs" if config.public_docs_enabled() else None,
+    redoc_url="/redoc" if config.public_docs_enabled() else None,
+    openapi_url="/openapi.json" if config.public_docs_enabled() else None,
 )
 
 _REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")

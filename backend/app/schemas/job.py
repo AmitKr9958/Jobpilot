@@ -153,6 +153,15 @@ class RecommendedJob(BaseModel):
     match: JobMatchRead
 
 
+class JobDuplicate(BaseModel):
+    """A potential duplicate of a job, with evidence. Never auto-merged."""
+
+    job: JobRead
+    decision: str
+    score: float
+    evidence: list[str] = Field(default_factory=list)
+
+
 class JobBulkCreate(BaseModel):
     jobs: list[JobCreate]
 

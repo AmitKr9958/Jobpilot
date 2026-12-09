@@ -229,3 +229,37 @@ def clear_all() -> None:
     with _lock:
         _failures.clear()
         _single_hits.clear()
+
+def assert_production_configuration(environment: str | None = None) -> None:
+    """Fail closed when a deployed environment would silently use process-local limits.
+
+    In-memory counters are not shared across workers, so deployed environments
+    must either have a reachable Redis or explicitly acknowledge a single-worker
+    deployment via ``ALLOW_IN_MEMORY_RATE_LIMIT=true``. Local development keeps
+    the in-memory fallback.
+    """
+    from ..config import is_non_production
+
+    if is_non_production(environment):
+        return
+    if backend_mode() == "redis":
+        return
+    override = (os.environ.get("ALLOW_IN_MEMORY_RATE_LIMIT") or "").strip().lower()
+    if override in {"1", "true", "yes"}:
+        return
+    raise RuntimeError(
+        "Deployed environments require shared rate limiting: configure a reachable "
+        "REDIS_URL (or explicitly set ALLOW_IN_MEMORY_RATE_LIMIT=true for a "
+        "documented single-worker deployment)."
+    )
+
+def reset_state() -> None:
+    """Clear in-memory limiter state. Used only by tests for isolation.
+
+    Redis state is intentionally untouched; tests use the memory backend.
+    """
+    global _last_full_prune
+    with _lock:
+        _failures.clear()
+        _single_hits.clear()
+        _last_full_prune = 0.0

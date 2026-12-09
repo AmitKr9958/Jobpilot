@@ -8,9 +8,11 @@ runtime AttributeErrors that unit tests did not catch.
 from . import ai
 from . import ai_providers
 from . import job
+from . import job_dedupe
 from . import job_sources
 from . import match
 from . import resume
+from . import resume_compare
 from . import system_services
 from . import user
 from . import work_experience

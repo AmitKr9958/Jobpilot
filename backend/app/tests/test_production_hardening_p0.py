@@ -82,12 +82,16 @@ def test_production_startup_rejects_default_or_weak_jwt_and_missing_keys(tmp_pat
     )
     assert proc_c.returncode != 0
 
-    # Case D: valid distinct keys succeed
+    # Case D: valid distinct keys succeed.
+    # Deployed mode now also requires shared rate limiting; this test exercises
+    # configuration guards only, so it opts into the documented single-worker
+    # in-memory mode explicitly.
     env_d = dict(base_env)
     env_d["SECRET_KEY"] = "prod-jwt-secret-distinct-and-long-enough-0123456789"
     env_d["RESUME_ENCRYPTION_KEY"] = "r-key-0123456789abcdef0123456789abcdef"
     env_d["OAUTH_ENCRYPTION_KEY"] = "o-key-0123456789abcdef0123456789abcdef"
     env_d["BACKEND_CORS_ORIGINS"] = '["https://staging.example.com"]'
+    env_d["ALLOW_IN_MEMORY_RATE_LIMIT"] = "true"
     proc_d = subprocess.run(
         [sys.executable, "-c", "import app.main; print('OK')"],
         cwd=str(backend_dir),

@@ -353,6 +353,23 @@ def get_resume_sections(
     return {"resume_id": r_id, "extraction_method": "heuristic", "sections": sections}
 
 
+@router.get("/{r_id}/compare/{other_id}")
+def compare_resumes(
+    r_id: int,
+    other_id: int,
+    current: dict = Depends(dependency.get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Structured side-by-side diff with factual-consistency warnings.
+
+    Both résumés must belong to the caller. The comparison never modifies either
+    document and never auto-accepts a generated change.
+    """
+    _owned_resume(db, current["user"].id, r_id)
+    _owned_resume(db, current["user"].id, other_id)
+    return services.resume_compare.compare_resumes(db, current["user"].id, r_id, other_id)
+
+
 @router.get("/{r_id}/download")
 def download_resume(
     r_id: int,

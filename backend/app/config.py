@@ -23,7 +23,7 @@ class Settings(BaseSettings):
 
     # App identity
     PROJECT_NAME: str = "AI JobPilot Pro"
-    VERSION: str = "3.1.1"
+    VERSION: str = "3.3.0"
     ENVIRONMENT: Annotated[str, Field(default="development")] = "development"
 
     # Connection strings
@@ -147,3 +147,20 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+_NON_PROD_ENV_NAMES = {"development", "dev", "test", "testing", "local"}
+
+
+def is_non_production(environment: str | None = None) -> bool:
+    """True for local/test environments; False for any deployed environment."""
+    env = (environment if environment is not None else settings.ENVIRONMENT or "").strip().lower()
+    return env in _NON_PROD_ENV_NAMES
+
+
+def public_docs_enabled(environment: str | None = None) -> bool:
+    """API documentation (Swagger/ReDoc/OpenAPI) is a local-development affordance.
+
+    It is disabled by default in every deployed environment so the schema is not
+    publicly enumerable. Health/readiness/version endpoints remain available.
+    """
+    return is_non_production(environment)

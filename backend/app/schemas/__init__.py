@@ -6,7 +6,7 @@ from .company import CompanyCreate, CompanyRead, CompanyUpdate
 from .cover_letters import CoverLetterCreate, CoverLetterRead, CoverLetterUpdate
 from .job import (
     JobBulkCreate, JobBulkCreateOut, JobBulkFailure, JobCreate, JobDeleted, JobDiscoverIn, JobDiscoverOut, JobList,
-    JobMatchBatchIn, JobMatchBatchOut, JobMatchRead, JobRead, JobSearch, JobUpdate, MatchResult, RecentlyViewedJobRead, RecommendedJob,
+    JobMatchBatchIn, JobMatchBatchOut, JobMatchRead, JobRead, JobSearch, JobUpdate, MatchResult, RecentlyViewedJobRead, RecommendedJob, JobDuplicate,
 )
 from .others import (
     AIUsageRead, AuditLogRead, AutomationTaskCreate, AutomationTaskRead,
@@ -44,7 +44,7 @@ __all__ = [
     # jobs
     "JobCreate", "JobUpdate", "JobRead", "JobList", "JobDeleted",
     "JobDiscoverIn", "JobDiscoverOut", "JobMatchBatchIn", "JobMatchBatchOut", "JobMatchRead", "MatchResult",
-    "RecommendedJob",
+    "RecommendedJob", "JobDuplicate",
     "JobBulkCreate", "JobSearch",
     # saved jobs
     "SavedJobCreate", "SavedJobRead",

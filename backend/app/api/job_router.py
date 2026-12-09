@@ -274,6 +274,39 @@ def get_job(job_id: int, current: dict = Depends(dependency.get_current_user), d
     return job
 
 
+@router.get("/{job_id}/duplicates", response_model=List[schemas.JobDuplicate])
+def duplicate_candidates(
+    job_id: int,
+    current: dict = Depends(dependency.get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return likely duplicates of a job with evidence. Nothing is merged."""
+    job = services.job.get_by_id(db, job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+    candidates = (
+        db.query(models.Job)
+        .options(joinedload(models.Job.company))
+        .filter(
+            models.Job.id != job_id,
+            models.Job.is_deleted != True,  # noqa: E712
+        )
+        .order_by(models.Job.id.desc())
+        .limit(300)
+        .all()
+    )
+    found = services.job_dedupe.find_duplicates(job, candidates)
+    return [
+        {
+            "job": schemas.JobRead.model_validate(item["job"]),
+            "decision": item["decision"],
+            "score": item["score"],
+            "evidence": item["evidence"],
+        }
+        for item in found
+    ]
+
+
 @router.get("/{job_id}/match", response_model=schemas.JobMatchRead)
 def match_job(job_id: int, current: dict = Depends(dependency.get_current_user), db: Session = Depends(get_db)):
     job = services.job.get_by_id(db, job_id)
