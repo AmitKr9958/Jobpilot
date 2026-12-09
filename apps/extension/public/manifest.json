@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AI JobPilot Pro",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "description": "AI-powered job search, career intelligence, resume optimization, and assisted application platform",
   "action": {
     "default_popup": "popup.html",
@@ -22,8 +22,12 @@
   },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["content.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_end"
     }
   ],
@@ -42,8 +46,12 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["icons/*"],
-      "matches": ["<all_urls>"]
+      "resources": [
+        "icons/*"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
     }
   ],
   "icons": {

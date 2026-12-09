@@ -45,37 +45,13 @@ module.exports = (phase) => {
   const isProd = process.env.NODE_ENV === "production" || isBuild;
   const allowLocalHttp = !isProd || process.env.ALLOW_INSECURE_LOCAL_API === "true";
 
-  const apiOrigin = validateApiUrl(process.env.NEXT_PUBLIC_API_URL, {
+  // Validate the configured API origin for build-time fail-closed checks.
+  validateApiUrl(process.env.NEXT_PUBLIC_API_URL, {
     requireProdUrl: isBuild,
     allowLocalHttp,
   });
 
-  const connectSources = Array.from(
-    new Set(
-      [
-        "'self'",
-        apiOrigin,
-        // Local Ollama companion runs strictly on loopback port 11435 when opted in by the user.
-        "http://127.0.0.1:11435",
-        "http://localhost:11435",
-        ...(!isProd ? ["http://localhost:8000", "http://127.0.0.1:8000"] : []),
-      ].filter(Boolean),
-    ),
-  ).join(" ");
 
-  const contentSecurityPolicy = [
-    "default-src 'self'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
-    "object-src 'none'",
-    "img-src 'self' data:",
-    "font-src 'self' data:",
-    "style-src 'self' 'unsafe-inline'",
-    "script-src 'self' 'unsafe-inline'",
-    `connect-src ${connectSources}`,
-    "worker-src 'self' blob:",
-  ].join("; ");
 
   return {
     poweredByHeader: false,
@@ -99,7 +75,6 @@ module.exports = (phase) => {
               },
             ]
           : []),
-        { key: "Content-Security-Policy", value: contentSecurityPolicy },
       ];
       return [
         {

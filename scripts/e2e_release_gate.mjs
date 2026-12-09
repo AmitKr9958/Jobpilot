@@ -398,6 +398,16 @@ async function main() {
   attachDiagnostics(p2, "invalid-login");
   await runStep(p2, "S02_invalid_credentials", async () => {
     await p2.goto(`${BASE}/login`, { waitUntil: "domcontentloaded" });
+    // Wait for React hydration: clicking before the handler is attached makes
+    // the form silently do nothing (a real flake, not a product failure).
+    await p2.waitForFunction(
+      () => {
+        const button = document.querySelector('button[type="submit"]');
+        return Boolean(button && Object.keys(button).some((key) => key.startsWith("__react")));
+      },
+      null,
+      { timeout: 20_000 },
+    );
     await p2.getByLabel(/^Email$/i).fill(email);
     await p2.getByLabel(/^Password$/i).fill("WrongPassword123!");
     await p2.getByRole("button", { name: /^Sign in$/i }).click();

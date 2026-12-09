@@ -1,14 +1,15 @@
 {
   "name": "ai-jobpilot-pro-frontend",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "private": true,
   "description": "AI JobPilot Pro - AI-powered job search, resume optimization & application automation dashboard.",
   "scripts": {
     "dev": "next dev --port 3000",
     "build": "next build",
-    "start": "next start",
+    "start": "node server.js",
     "lint": "eslint . --max-warnings=0 && tsc --noEmit",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "postbuild": "node scripts/generate-csp-hashes.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.532.0",
