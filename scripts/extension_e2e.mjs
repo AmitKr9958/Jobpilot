@@ -218,9 +218,18 @@ async function main() {
   await jobPage.bringToFront();
   await sleep(2500);
 
-  const allJobs = await send({ type: "JOBPILOT_GET_ALL_JOBS" });
-  const jobList = Array.isArray(allJobs?.jobs) ? allJobs.jobs : Array.isArray(allJobs?.data) ? allJobs.data : [];
-  const detected = jobList.find((j) => String(j.url || "").includes("/job.html"));
+  // Detection is asynchronous (content script -> storage); poll instead of
+  // relying on a single fixed sleep.
+  let allJobs = null;
+  let jobList = [];
+  let detected = null;
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    allJobs = await send({ type: "JOBPILOT_GET_ALL_JOBS" });
+    jobList = Array.isArray(allJobs?.jobs) ? allJobs.jobs : Array.isArray(allJobs?.data) ? allJobs.data : [];
+    detected = jobList.find((j) => String(j.url || "").includes("/job.html"));
+    if (detected) break;
+    await sleep(500);
+  }
   check("job_detected_and_stored", Boolean(detected), `jobs=${jobList.length} responseType=${allJobs?.type}`);
   if (detected) {
     check(

@@ -19,7 +19,7 @@ export function RecommendedPreview() {
     let cancelled = false;
     void (async () => {
       try {
-        const rows = await api<Recommendation[]>("/api/v1/jobs/recommended?limit=3");
+        const rows = await api<Recommendation[]>("/api/v1/jobs/recommended?limit=3&scan=25");
         if (!cancelled) setItems(Array.isArray(rows) ? rows : []);
       } catch (err) {
         if (!cancelled) setError(err instanceof ApiError ? err.detail : "Recommendations unavailable.");

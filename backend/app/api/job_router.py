@@ -176,6 +176,7 @@ def list_recently_viewed(
 @router.get("/recommended", response_model=List[schemas.RecommendedJob])
 def recommended_jobs(
     limit: int = Query(20, ge=1, le=50),
+    scan: int = Query(100, ge=10, le=100),
     current: dict = Depends(dependency.get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -193,7 +194,7 @@ def recommended_jobs(
             models.Job.job_status == "active",
         )
         .order_by(models.Job.id.desc())
-        .limit(100)
+        .limit(scan)
         .all()
     )
     if not jobs:
