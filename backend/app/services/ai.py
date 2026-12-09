@@ -19,6 +19,7 @@ Contract (kept explicit on purpose):
 from __future__ import annotations
 
 import json
+import re
 import logging
 import time
 from typing import Any, Dict, List, Optional, Tuple
@@ -567,6 +568,23 @@ async def generate_cover_letter(
     try:
         body = await _chat([{"role": "user", "content": text}], model=_effective_model(), max_tokens=2048)
         letter = _extract_content(body)
+        violations = cover_letter_factual_violations(letter, profile)
+        if violations:
+            # One strict retry, then a factual template fallback. Never return a
+            # letter that claims a different seniority/education than the profile.
+            corrective = (
+                text
+                + "\n\nCORRECTION: The previous draft contained claims contradicting the profile: "
+                + ", ".join(violations)
+                + ". Rewrite the letter using ONLY the stated facts; do not describe the candidate as "
+                "a graduate, student, intern or entry-level."
+            )
+            retry = await _chat([{"role": "user", "content": corrective}], model=_effective_model(), max_tokens=2048)
+            retry_letter = _extract_content(retry)
+            if retry_letter and not cover_letter_factual_violations(retry_letter, profile):
+                letter = retry_letter
+            else:
+                letter = _template_cover_letter(job_title, job_description, profile)
         latency = time.monotonic() - started
         usage = _usage_from(body)
         await _log_usage(
@@ -839,39 +857,121 @@ def _template_optimize(
     }
 
 
+def _cover_letter_profile_facts(profile: Dict[str, Any]) -> Dict[str, Any]:
+    """Normalize the facts a cover letter may use (never infer beyond these)."""
+    skills_raw = profile.get("skills") or []
+    skill_names = [
+        str(s.get("name") if isinstance(s, dict) else s).strip()
+        for s in skills_raw
+        if (s.get("name") if isinstance(s, dict) else s)
+    ]
+    experience = profile.get("experience") or profile.get("work_experience") or []
+    education = profile.get("education") or []
+    certifications = profile.get("certifications") or []
+    years = profile.get("relevant_experience_years")
+    if years in (None, "") and experience:
+        years = len(experience)
+    return {
+        "name": profile.get("full_name") or profile.get("name") or "[Your Name]",
+        "headline": profile.get("headline") or profile.get("current_designation") or "",
+        "location": profile.get("location") or "",
+        "years": years,
+        "skills": skill_names,
+        "experience": experience,
+        "education": education,
+        "certifications": certifications,
+    }
+
+
 def _format_cover_letter_prompt(
     job_title: str,
     job_description: str,
     company_summary: Optional[str],
     profile: Dict[str, Any],
 ) -> str:
-    skills = profile.get("skills") or []
-    experience = profile.get("experience") or []
+    facts = _cover_letter_profile_facts(profile)
     lines = [
         "Write a concise, professional cover letter (3 paragraphs, 200-350 words) tailored to",
         f"this job: {job_title}.",
         f"Job description: {job_description}",
         f"Company summary: {company_summary or 'N/A'}",
-        "Candidate profile (use ONLY these facts):",
-        f" - Name: {profile.get('full_name', 'N/A')}",
-        f" - Headline: {profile.get('headline', 'N/A')}",
-        f" - Location: {profile.get('location', 'N/A')}",
-        f" - Relevant experience: {profile.get('relevant_experience_years', 'N/A')} yrs",
-        f" - Skills: {', '.join(str(s) for s in skills) or 'N/A'}",
+        "Candidate profile (use ONLY these facts; do not infer any other qualification):",
+        f" - Name: {facts['name']}",
+        f" - Current headline: {facts['headline'] or 'N/A'}",
+        f" - Location: {facts['location'] or 'N/A'}",
+        f" - Relevant experience: {facts['years'] if facts['years'] not in (None, '') else 'N/A'} years",
+        f" - Skills: {', '.join(facts['skills'][:12]) or 'N/A'}",
     ]
-    lines += [f" - Experience: {e}" for e in experience[:5]]
+    for item in facts["experience"][:5]:
+        if isinstance(item, dict):
+            where = " at ".join(
+                part for part in (str(item.get("title") or item.get("designation") or "").strip(),
+                                  str(item.get("company") or "").strip()) if part
+            )
+            if where:
+                lines.append(f" - Verified role: {where}")
+        else:
+            lines.append(f" - Verified role: {item}")
+    for item in facts["education"][:3]:
+        if isinstance(item, dict):
+            degree = str(item.get("degree") or "").strip()
+            school = str(item.get("institution") or item.get("school") or "").strip()
+            if degree or school:
+                detail = degree + (" - " + school if school else "")
+                lines.append(f" - Verified education: {detail}")
     lines += [
         "",
         "Rules:",
+        f" - The candidate's actual seniority is: {facts['headline'] or 'N/A'}"
+        f" with {facts['years'] if facts['years'] not in (None, '') else 'N/A'} years of experience.",
+        " - NEVER describe the candidate as a recent graduate, student, intern or entry-level",
+        "   unless the profile above explicitly says so. Do not adopt the job ad's seniority framing.",
+        f" - Mention the company name explicitly ({company_summary or 'the company'}) and the role ({job_title}).",
         " - Address the letter to 'Dear Hiring Team,' unless the job posting names a specific contact.",
-        " - Do not invent employers, job titles, degrees, certifications, tools, or achievements.",
-        " - If a contact detail such as email, phone, or address is not in the profile, leave a",
-        "   clearly marked placeholder like [Your email] instead of guessing.",
+        " - Do not invent employers, job titles, degrees, certifications, tools, metrics, or achievements.",
+        " - If a contact detail is not in the profile, use a clearly marked placeholder like [Your email].",
         " - Do not include a mailing address or date unless it is provided.",
         " - Reference the candidate's headline, years of experience, and at least one listed skill.",
         " - Keep it factual, first-person, and output only the letter.",
     ]
     return "\n".join(lines)
+
+
+_FABRICATION_PATTERNS = (
+    r"\bas a recent graduate\b",
+    r"\bi am a recent graduate\b",
+    r"\bi recently graduated\b",
+    r"\bas a (?:recent |new )?(?:college )?student\b",
+    r"\bi am an? (?:entry[- ]level|aspiring|junior)\b",
+    r"\bas an? (?:entry[- ]level|aspiring|junior)\b",
+)
+
+
+def cover_letter_factual_violations(letter: str, profile: Dict[str, Any]) -> List[str]:
+    """Flag first-person claims that contradict the stored profile.
+
+    Conservative by design: only unambiguous seniority/education fabrications are
+    flagged, so job-ad wording (e.g. a 'Graduate Analyst' role title) is not
+    mistaken for a claim about the candidate.
+    """
+    text = (letter or "").lower()
+    facts = _cover_letter_profile_facts(profile)
+    years = facts["years"]
+    senior = bool(facts["headline"]) and any(
+        token in str(facts["headline"]).lower()
+        for token in ("senior", "lead", "principal", "manager", "director", "head")
+    )
+    try:
+        numeric_years = float(years) if years not in (None, "") else 0.0
+    except (TypeError, ValueError):
+        numeric_years = 0.0
+    violations: List[str] = []
+    if senior or numeric_years >= 3:
+        for pattern in _FABRICATION_PATTERNS:
+            match = re.search(pattern, text)
+            if match:
+                violations.append(match.group(0))
+    return violations
 
 
 def _template_cover_letter(
