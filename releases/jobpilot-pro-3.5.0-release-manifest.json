@@ -1,0 +1,74 @@
+{
+  "version": "3.5.0",
+  "source_zip": "C:\\Users\\amitk\\jobpilot-pro\\releases\\jobpilot-pro-3.5.0-source.zip",
+  "source_files": 771,
+  "extension_zip": "C:\\Users\\amitk\\jobpilot-pro\\releases\\jobpilot-pro-3.5.0-chrome-extension.zip",
+  "extension_files": 15,
+  "sha256": {
+    "jobpilot-pro-3.5.0-source.zip": "6fcb7b8c3058bcb25b6e23ae15b8ec6986a8cd05688b031ae867fc5eb503b29a",
+    "jobpilot-pro-3.5.0-chrome-extension.zip": "9aa66b22026c00347a84f70406b3829a5a8a7c443356919d0316b2a1085c7e65"
+  },
+  "extension_manifest": {
+    "manifest_version": 3,
+    "name": "AI JobPilot Pro",
+    "version": "3.5.0",
+    "description": "AI-powered job search, career intelligence, resume optimization, and assisted application platform",
+    "action": {
+      "default_popup": "popup.html",
+      "default_icon": {
+        "16": "icons/logo-16.png",
+        "32": "icons/logo-32.png",
+        "48": "icons/logo-48.png",
+        "128": "icons/logo-128.png"
+      },
+      "default_title": "AI JobPilot Pro"
+    },
+    "side_panel": {
+      "default_path": "side_panel.html"
+    },
+    "background": {
+      "service_worker": "background.js",
+      "type": "module"
+    },
+    "content_scripts": [
+      {
+        "matches": [
+          "<all_urls>"
+        ],
+        "js": [
+          "content.js"
+        ],
+        "run_at": "document_end"
+      }
+    ],
+    "permissions": [
+      "storage",
+      "tabs",
+      "activeTab",
+      "scripting",
+      "sidePanel",
+      "contextMenus",
+      "notifications",
+      "unlimitedStorage"
+    ],
+    "host_permissions": [
+      "<all_urls>"
+    ],
+    "web_accessible_resources": [
+      {
+        "resources": [
+          "icons/*"
+        ],
+        "matches": [
+          "<all_urls>"
+        ]
+      }
+    ],
+    "icons": {
+      "16": "icons/logo-16.png",
+      "32": "icons/logo-32.png",
+      "48": "icons/logo-48.png",
+      "128": "icons/logo-128.png"
+    }
+  }
+}

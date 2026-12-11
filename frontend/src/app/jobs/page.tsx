@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import {
   ArrowUpRight,
   Bookmark,
@@ -82,6 +83,104 @@ function salary(job: Job) {
   return job.salary_range || "Not provided";
 }
 
+function labelForKey(key: string): string {
+  return key
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (character) => character.toUpperCase());
+}
+
+/** Renders an arbitrary AI response as readable text/lists instead of raw JSON. */
+function ReadableValue({ value }: { value: unknown }): ReactNode {
+  if (value === null || value === undefined || value === "") {
+    return <span className="text-slate-400">Not provided</span>;
+  }
+  if (Array.isArray(value)) {
+    if (!value.length) return <span className="text-slate-400">None</span>;
+    return (
+      <ul className="mt-1 list-inside list-disc space-y-0.5">
+        {value.map((item, index) => (
+          <li key={index}>
+            {item && typeof item === "object" ? <ReadableValue value={item} /> : String(item)}
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  if (typeof value === "object") {
+    return (
+      <dl className="mt-1 space-y-1 border-l border-slate-200 pl-2">
+        {Object.entries(value as Record<string, unknown>).map(([key, nested]) => (
+          <div key={key}>
+            <dt className="text-[11px] font-medium text-slate-500">{labelForKey(key)}</dt>
+            <dd>
+              <ReadableValue value={nested} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
+  if (typeof value === "number") return <span className="tabular-nums">{value}</span>;
+  if (typeof value === "boolean") return <span>{value ? "Yes" : "No"}</span>;
+  return <span className="whitespace-pre-wrap">{String(value)}</span>;
+}
+
+const ANALYSIS_FIELD_ORDER = [
+  "match_score",
+  "match_percent",
+  "score",
+  "rationale",
+  "summary",
+  "analysis",
+  "matched_skills",
+  "skills_matched",
+  "missing_skills",
+  "skills_missing",
+  "recommendation",
+  "recommendations",
+  "strengths",
+  "gaps",
+];
+
+function AssistantStructuredResult({
+  mode,
+  data,
+}: {
+  mode: "analyze" | "skills_gap";
+  data: Record<string, unknown>;
+}) {
+  const entries = Object.entries(data);
+  const ordered = [
+    ...ANALYSIS_FIELD_ORDER.flatMap((key) => entries.filter(([entryKey]) => entryKey === key)),
+    ...entries.filter(([entryKey]) => !ANALYSIS_FIELD_ORDER.includes(entryKey)),
+  ];
+  return (
+    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+        {mode === "analyze" ? "Job analysis" : "Skills gap"}
+      </p>
+      <dl className="mt-2 space-y-2">
+        {ordered.map(([key, value]) => (
+          <div key={key}>
+            <dt className="text-xs font-medium text-slate-600">{labelForKey(key)}</dt>
+            <dd className="text-sm text-slate-800">
+              <ReadableValue value={value} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <details className="mt-2 border-t border-slate-200 pt-2">
+        <summary className="cursor-pointer text-[11px] font-medium text-slate-500">
+          Raw response (all fields)
+        </summary>
+        <pre className="jp-scrollbar mt-1 max-h-56 overflow-auto rounded bg-white p-2 text-[11px] text-slate-600">
+          {JSON.stringify(data, null, 2)}
+        </pre>
+      </details>
+    </div>
+  );
+}
+
 function JobsContent() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
@@ -113,6 +212,10 @@ function JobsContent() {
   const [recentJobs, setRecentJobs] = useState<Job[]>([]);
   const [assistantPrompt, setAssistantPrompt] = useState("What skills should I emphasize for this role?");
   const [assistantOutput, setAssistantOutput] = useState("");
+  const [assistantData, setAssistantData] = useState<{
+    mode: "analyze" | "skills_gap";
+    data: Record<string, unknown>;
+  } | null>(null);
   const [batchScores, setBatchScores] = useState<Record<number, MatchResult>>({});
   const [atsBoardToken, setAtsBoardToken] = useState("");
 
@@ -468,6 +571,7 @@ function JobsContent() {
     setCopilotBusy(true);
     setError("");
     setAssistantOutput("");
+    setAssistantData(null);
     const hostedConsent = getHostedAIConsent();
     try {
       if (mode === "analyze") {
@@ -484,7 +588,7 @@ function JobsContent() {
           },
           320_000,
         );
-        setAssistantOutput(JSON.stringify(res, null, 2));
+        setAssistantData({ mode: "analyze", data: res || {} });
       } else if (mode === "skills_gap") {
         const res = await api<Record<string, unknown>>(
           "/api/v1/ai/skills-gap",
@@ -499,7 +603,7 @@ function JobsContent() {
           },
           320_000,
         );
-        setAssistantOutput(JSON.stringify(res, null, 2));
+        setAssistantData({ mode: "skills_gap", data: res || {} });
       } else {
         const res = await api<{ reply?: string; content?: string; answer?: string }>(
           "/api/v1/ai/career-assistant",
@@ -513,7 +617,12 @@ function JobsContent() {
           },
           320_000,
         );
-        setAssistantOutput(res.reply || res.content || res.answer || JSON.stringify(res, null, 2));
+        const text = res.reply || res.content || res.answer;
+        if (text) {
+          setAssistantOutput(text);
+        } else {
+          setAssistantData({ mode: "analyze", data: (res || {}) as Record<string, unknown> });
+        }
       }
     } catch (err) {
       setError(err instanceof ApiError ? err.detail : "AI Assistant request failed.");
@@ -986,7 +1095,7 @@ function JobsContent() {
                             ? "Screening"
                             : tab === "interview"
                               ? "Prep & Outreach"
-                              : "Orion Assistant"}
+                              : "JobPilot Assistant"}
                       </button>
                     ))}
                   </div>
@@ -1119,7 +1228,7 @@ function JobsContent() {
                       onChange={(e) => setAssistantPrompt(e.target.value)}
                       className={inputClass}
                       aria-label="Ask career assistant"
-                      placeholder="Ask Orion Career Assistant about this role…"
+                      placeholder="Ask JobPilot career assistant about this role…"
                     />
                     <button
                       type="button"
@@ -1129,7 +1238,9 @@ function JobsContent() {
                     >
                       {copilotBusy ? "Thinking…" : "Ask Career Assistant"}
                     </button>
-                    {assistantOutput ? (
+                    {assistantData ? (
+                      <AssistantStructuredResult mode={assistantData.mode} data={assistantData.data} />
+                    ) : assistantOutput ? (
                       <textarea
                         readOnly
                         rows={8}

@@ -105,12 +105,15 @@ async def generate_draft(
     db: Session = Depends(get_db),
 ):
     """Draft a tailored cover letter with the configured AI model."""
-    from ..services import ai_providers
+    from ..services import ai_config, ai_providers
 
-    ai_providers.enforce_hosted_consent(payload.hosted_consent)
     _job_or_404(db, job_id)
     hydrated_profile = _hydrate_candidate_profile(db, current["user"].id, payload.profile)
+    # Resolve the routed provider before the consent gate so the gate evaluates
+    # the endpoint that will actually receive the data.
+    ai_config.activate_target(current["user"].id, "cover_letter", db=db)
     try:
+        ai_providers.enforce_hosted_consent(payload.hosted_consent)
         letter = await services.ai.generate_cover_letter(
             job_title=payload.job_title,
             job_description=payload.job_description,
@@ -118,11 +121,26 @@ async def generate_draft(
             profile=hydrated_profile,
             user_id=current["user"].id,
         )
+    except HTTPException:
+        # Consent (403) and configuration (409) errors are deliberate, already
+        # user-readable responses; never downgrade them to a generic 502.
+        raise
+    except services.ai.AIUnavailableError as exc:
+        logger.warning("AI cover letter generation failed (%s)", type(exc).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "The selected AI provider could not be reached. "
+                "Check AI Settings and use Test Connection."
+            ),
+        ) from None
     except Exception as exc:  # pragma: no cover - defensive
         logger.warning("AI cover letter generation failed (%s)", type(exc).__name__)
         raise HTTPException(
             status_code=502, detail="Cover letter generation failed"
         ) from None
+    finally:
+        ai_config.reset_target()
 
     record = services.cover_letter_upsert(
         db,

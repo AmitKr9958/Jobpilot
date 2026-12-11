@@ -4,8 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Download,
   FileText,
+  GitCompare,
   Loader2,
   Plus,
+  Save,
   Sparkles,
   Trash2,
   Upload,
@@ -24,6 +26,7 @@ import {
 } from "@/components/ui";
 import { ApiError, api, downloadAuthenticatedFile } from "@/lib/api";
 import { getHostedAIConsent } from "@/lib/extension-bridge";
+import { ResumeReviewPanel } from "@/components/resume-review-panel";
 
 interface Resume {
   id: number;
@@ -100,6 +103,23 @@ interface OptimizeResult {
   latency_seconds: number;
 }
 
+interface VersionSectionDiff {
+  section: string;
+  added: string[];
+  removed: string[];
+  modified: string[];
+}
+
+interface VersionComparison {
+  compared_to?: string;
+  version_id?: number | null;
+  version_name?: string | null;
+  sections: VersionSectionDiff[];
+  warnings: { type: string; severity: "high" | "medium" | "low"; detail: string }[];
+  summary: { sections_changed: number; added: number; removed: number; modified: number; warnings: number };
+  note?: string;
+}
+
 const emptyProfile: Profile = {
   full_name: "",
   email: "",
@@ -141,7 +161,12 @@ function ResumeContent() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [optimizing, setOptimizing] = useState(false);
   const [optimizeResult, setOptimizeResult] = useState<OptimizeResult | null>(null);
+  const [savingVersion, setSavingVersion] = useState(false);
+  const [savedVersionId, setSavedVersionId] = useState<number | null>(null);
+  const [comparingVersionId, setComparingVersionId] = useState<number | null>(null);
+  const [versionComparison, setVersionComparison] = useState<VersionComparison | null>(null);
   const [sectionsPreview, setSectionsPreview] = useState<{ extraction_method?: string; sections?: Record<string, unknown> } | null>(null);
+  const [reviewResume, setReviewResume] = useState<Resume | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -227,11 +252,13 @@ function ResumeContent() {
         120_000,
       );
       setNotice(
-        `Parsed “${uploaded.title}”. Review the extracted profile below and correct anything that is wrong.`,
+        `Parsed “${uploaded.title}”. Review the extracted employment history below and correct anything that is wrong.`,
       );
       setFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
       await load();
+      setReviewResume(uploaded);
+      setSectionsPreview(null);
     } catch (err) {
       setError(err instanceof ApiError ? err.detail : "Upload failed.");
     } finally {
@@ -452,6 +479,66 @@ function ResumeContent() {
     }
   }
 
+  async function saveTailoredVersion() {
+    const resume = resumes[0];
+    if (!resume || !optimizeResult) {
+      setError("Generate a tailored draft before saving it.");
+      return;
+    }
+    setSavingVersion(true);
+    setError("");
+    setNotice("");
+    try {
+      const payload = JSON.stringify(optimizeResult.optimized_sections);
+      const version = await api<ResumeVersionItem>(
+        `/api/v1/resumes/${resume.id}/generate-version`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            version_name: optimizeJob.title.trim()
+              ? `Tailored: ${optimizeJob.title.trim()}`
+              : "Tailored version",
+            content: payload,
+            content_json: payload,
+            generated_from_job_id: optimizeJobId ?? undefined,
+            keyword_coverage:
+              optimizeResult.matched_skills.length +
+                optimizeResult.missing_skills.length >
+              0
+                ? optimizeResult.matched_skills.length /
+                  (optimizeResult.matched_skills.length +
+                    optimizeResult.missing_skills.length)
+                : undefined,
+          }),
+        },
+      );
+      setSavedVersionId(version.id);
+      setNotice("Tailored version saved. You can compare it with your master résumé.");
+      await load();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.detail : "Could not save the tailored version.");
+    } finally {
+      setSavingVersion(false);
+    }
+  }
+
+  async function compareWithMaster(versionId: number) {
+    const resume = resumes[0];
+    if (!resume) return;
+    setComparingVersionId(versionId);
+    setError("");
+    try {
+      const result = await api<VersionComparison>(
+        `/api/v1/resumes/${resume.id}/compare-version/${versionId}`,
+      );
+      setVersionComparison(result);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.detail : "Could not compare this version.");
+    } finally {
+      setComparingVersionId(null);
+    }
+  }
+
   return (
     <>
       <PageHeader
@@ -471,6 +558,13 @@ function ResumeContent() {
       ) : (
         <div className="grid gap-6 xl:grid-cols-2">
           <div className="space-y-6">
+            {reviewResume ? (
+              <ResumeReviewPanel
+                resume={reviewResume}
+                onClose={() => setReviewResume(null)}
+                onNotice={(message) => setNotice(message)}
+              />
+            ) : null}
             <Card className="p-5">
               <div className="flex items-center gap-2">
                 <Upload className="h-4 w-4 text-indigo-600" aria-hidden="true" />
@@ -520,10 +614,21 @@ function ResumeContent() {
                         </Badge>
                         <button
                           type="button"
+                          onClick={() => {
+                            setReviewResume(resume);
+                            setSectionsPreview(null);
+                            window.scrollTo({ top: 0, behavior: "smooth" });
+                          }}
+                          className="rounded border border-slate-200 px-2 py-0.5 text-xs text-slate-700 hover:bg-slate-50"
+                        >
+                          Review
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => void inspectSections(resume.id)}
                           className="rounded border border-slate-200 px-2 py-0.5 text-xs text-slate-700 hover:bg-slate-50"
                         >
-                          Sections
+                          Raw sections
                         </button>
                         <button
                           type="button"
@@ -955,6 +1060,19 @@ function ResumeContent() {
                       <Download className="h-3 w-3" aria-hidden="true" />
                       Download ATS .txt
                     </a>
+                    <button
+                      type="button"
+                      onClick={() => void saveTailoredVersion()}
+                      disabled={savingVersion}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-indigo-700 hover:underline disabled:opacity-50"
+                    >
+                      <Save className="h-3 w-3" aria-hidden="true" />
+                      {savingVersion
+                        ? "Saving…"
+                        : savedVersionId
+                          ? "Save as another version"
+                          : "Save as tailored version"}
+                    </button>
                   </div>
                 </div>
               ) : null}
@@ -967,26 +1085,72 @@ function ResumeContent() {
                   <ul className="mt-2 space-y-1.5">
                     {versions.slice(0, 5).map((v) => (
                       <li key={v.id} className="flex items-center justify-between rounded border border-slate-200 px-2 py-1.5 text-xs">
-                        <span className="truncate">
-                          {v.version_name} · {v.created_at?.slice(0, 10) || "—"}
+                        <span className="flex items-center gap-2 truncate font-medium text-indigo-700 hover:underline">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void downloadAuthenticatedFile(
+                                `/api/v1/resumes/${resumes[0]?.id || v.resume_id}/versions/${v.id}/download`,
+                                `resume-version-${v.id}.md`,
+                              ).catch((err) =>
+                                setError(err instanceof ApiError ? err.detail : "Version download failed."),
+                              )
+                            }
+                          >
+                            Download
+                          </button>
+                          <span aria-hidden="true" className="text-slate-300">
+                            |
+                          </span>
+                          <button
+                            type="button"
+                            disabled={comparingVersionId === v.id}
+                            onClick={() => void compareWithMaster(v.id)}
+                            className="inline-flex items-center gap-1 disabled:opacity-50"
+                          >
+                            <GitCompare className="h-3 w-3" aria-hidden="true" />
+                            {comparingVersionId === v.id ? "Comparing…" : "Compare with master"}
+                          </button>
                         </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void downloadAuthenticatedFile(
-                              `/api/v1/resumes/${resumes[0]?.id || v.resume_id}/versions/${v.id}/download`,
-                              `resume-version-${v.id}.md`,
-                            ).catch((err) =>
-                              setError(err instanceof ApiError ? err.detail : "Version download failed."),
-                            )
-                          }
-                          className="font-medium text-indigo-700 hover:underline"
-                        >
-                          Download
-                        </button>
                       </li>
                     ))}
                   </ul>
+                  {versionComparison ? (
+                    <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge tone={versionComparison.summary.warnings ? "amber" : "green"}>
+                          {versionComparison.summary.sections_changed} section(s) changed
+                        </Badge>
+                        <span className="text-slate-500">
+                          +{versionComparison.summary.added} · −{versionComparison.summary.removed} ·{" "}
+                          {versionComparison.summary.warnings} warning(s)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setVersionComparison(null)}
+                          className="ml-auto font-medium text-slate-600 hover:underline"
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                      {versionComparison.warnings.length ? (
+                        <ul className="mt-2 space-y-1 text-amber-800">
+                          {versionComparison.warnings.slice(0, 8).map((w, index) => (
+                            <li key={`${w.type}-${index}`}>⚠ {w.detail}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="mt-2 text-slate-600">
+                          No factual warnings: every employer, title, skill and number in this
+                          version also appears in your master résumé.
+                        </p>
+                      )}
+                      <p className="mt-2 text-slate-500">
+                        {versionComparison.note ||
+                          "Advisory review only — nothing is applied automatically."}
+                      </p>
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
             </Card>

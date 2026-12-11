@@ -97,7 +97,19 @@ class TestProtectedEndpoints:
         assert resp.status_code == 200, resp.text
         body = resp.json()
         assert body["id"] > 0
-        assert body["preferred_locations"].strip() != ""
+        # 3.5.0: no fabricated preference defaults. A new account gets an empty
+        # row (nothing shown as if the candidate entered it), and a real value
+        # round-trips once the user saves one.
+        assert body["preferred_locations"] == ""
+        assert body["employment_types"] == ""
+        assert body["required_skills"] == ""
+        saved = client.put(
+            "/api/v1/users/me/preferences",
+            headers={"Authorization": f"Bearer {tok}"},
+            json={"preferred_locations": "Noida, Remote"},
+        )
+        assert saved.status_code == 200, saved.text
+        assert saved.json()["preferred_locations"] == "Noida, Remote"
         # Reading twice must not provision a second row.
         again = client.get("/api/v1/users/me/preferences", headers={"Authorization": f"Bearer {tok}"})
         assert again.status_code == 200, again.text

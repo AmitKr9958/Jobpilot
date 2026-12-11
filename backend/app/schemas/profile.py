@@ -1,4 +1,5 @@
 """UserProfile schemas."""
+import re
 from datetime import datetime
 from typing import Optional
 
@@ -10,16 +11,32 @@ from pydantic import BaseModel, Field, field_validator, ConfigDict
 
 from .base import BaseResponse, Paginated
 
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")
+
 
 def _validate_http_url(v: Optional[str]) -> Optional[str]:
     if v is None:
         return None
     s = v.strip()
     if not s:
-        return None
+        # An empty string means "clear this field". Preserve it as "" rather
+        # than None so the update path can actually remove a saved URL
+        # (``exclude_none`` used to drop the clear silently).
+        return ""
     parsed = urlsplit(s)
     if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
         raise ValueError("URL must use http:// or https://")
+    return s
+
+
+def _validate_email(v: Optional[str]) -> Optional[str]:
+    if v is None:
+        return None
+    s = v.strip()
+    if not s:
+        return ""
+    if not _EMAIL_RE.match(s):
+        raise ValueError("Enter a valid email address")
     return s
 
 
@@ -31,11 +48,16 @@ class UserProfileCreate(BaseModel):
     linkedin_url: Optional[str] = None
     portfolio_url: Optional[str] = None
     headline: Optional[str] = None
-    total_experience_years: Optional[int] = None
-    relevant_experience_years: Optional[int] = None
+    total_experience_years: Optional[int] = Field(default=None, ge=0, le=60)
+    relevant_experience_years: Optional[int] = Field(default=None, ge=0, le=60)
     timezone: Optional[str] = None
     bio_summary: Optional[str] = None
     avatar_url: Optional[str] = None
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def check_email(cls, v):
+        return _validate_email(v) if isinstance(v, str) or v is None else v
 
     @field_validator("linkedin_url", "portfolio_url", "avatar_url", mode="before")
     @classmethod
@@ -51,11 +73,16 @@ class UserProfileUpdate(BaseModel):
     linkedin_url: Optional[str] = None
     portfolio_url: Optional[str] = None
     headline: Optional[str] = None
-    total_experience_years: Optional[int] = None
-    relevant_experience_years: Optional[int] = None
+    total_experience_years: Optional[int] = Field(default=None, ge=0, le=60)
+    relevant_experience_years: Optional[int] = Field(default=None, ge=0, le=60)
     timezone: Optional[str] = None
     bio_summary: Optional[str] = None
     avatar_url: Optional[str] = None
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def check_email(cls, v):
+        return _validate_email(v) if isinstance(v, str) or v is None else v
 
     @field_validator("linkedin_url", "portfolio_url", "avatar_url", mode="before")
     @classmethod

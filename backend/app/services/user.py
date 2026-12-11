@@ -95,6 +95,23 @@ def profile_get_by_user(db: Session, user_id: int) -> Optional[models.UserProfil
     return db.query(models.UserProfile).filter(models.UserProfile.user_id == user_id, models.UserProfile.is_deleted != True).first()  # noqa: E712
 
 
+def profile_provision(db: Session, user_id: int) -> models.UserProfile:
+    """Create an empty profile row for an account that has none.
+
+    Accounts created without a display name had no profile row, so ``GET
+    /users/me/profile`` returned 404 and the Profile tab greeted a brand-new
+    user with a red "Profile not found" error. Provisioning an *empty* row is
+    not fabrication: every field stays blank until the user types it.
+    """
+    profile = profile_get_by_user(db, user_id)
+    if profile is not None:
+        return profile
+    profile = models.UserProfile(user_id=user_id, full_name="")
+    db.add(profile)
+    db.flush()
+    return profile
+
+
 def profile_upsert(db: Session, user_id: int, obj_in: schemas.UserProfileCreate) -> Tuple[models.UserProfile, bool]:
     p = profile_get_by_user(db, user_id)
     created = False

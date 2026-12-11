@@ -18,9 +18,11 @@ from .. import models, services
 from ..config import settings
 from ..core.dependency import get_current_user
 from ..db.session import get_db
-from ..services import ai_providers
+from ..services import ai_config, ai_providers
 from ..services.ai import (
     AIUnavailableError,
+    ai_report_model,
+    ai_report_provider,
     analyze_job_description,
     career_assistant_reply,
     chat as ai_chat,
@@ -321,7 +323,6 @@ async def ai_analyze_job(
     current: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    _enforce_hosted_consent(payload.hosted_consent)
     title = payload.job_title
     desc = payload.job_description
     if payload.job_id is not None:
@@ -331,12 +332,22 @@ async def ai_analyze_job(
         title = title or job.title
         desc = desc or (job.job_description or "")
     profile = _load_user_profile_dict(db, current["user"].id)
-    return await analyze_job_description(
-        job_title=title or "Target Role",
-        job_description=desc,
-        profile=profile,
-        user_id=current["user"].id,
-    )
+    ai_config.activate_target(current["user"].id, "job_analysis", db=db)
+    try:
+        _enforce_hosted_consent(payload.hosted_consent)
+        result = await analyze_job_description(
+            job_title=title or "Target Role",
+            job_description=desc,
+            profile=profile,
+            user_id=current["user"].id,
+        )
+        if isinstance(result, dict):
+            # Attribute the response to the provider that actually served it.
+            result.setdefault("provider", ai_report_provider())
+            result.setdefault("model", ai_report_model())
+        return result
+    finally:
+        ai_config.reset_target()
 
 
 @router.post("/skills-gap")
@@ -354,7 +365,6 @@ async def ai_interview_prep(
     current: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    _enforce_hosted_consent(payload.hosted_consent)
     title = payload.job_title
     desc = payload.job_description
     if payload.job_id is not None:
@@ -364,12 +374,17 @@ async def ai_interview_prep(
         title = title or job.title
         desc = desc or (job.job_description or "")
     profile = _load_user_profile_dict(db, current["user"].id)
-    return await generate_interview_prep(
-        job_title=title or "Target Role",
-        job_description=desc,
-        profile=profile,
-        user_id=current["user"].id,
-    )
+    ai_config.activate_target(current["user"].id, "interview_prep", db=db)
+    try:
+        _enforce_hosted_consent(payload.hosted_consent)
+        return await generate_interview_prep(
+            job_title=title or "Target Role",
+            job_description=desc,
+            profile=profile,
+            user_id=current["user"].id,
+        )
+    finally:
+        ai_config.reset_target()
 
 
 @router.post("/career-assistant")
@@ -378,7 +393,6 @@ async def ai_career_assistant(
     current: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    _enforce_hosted_consent(payload.hosted_consent)
     job_ctx = payload.job_description
     if payload.job_id is not None:
         job = services.job.get_by_id(db, payload.job_id)
@@ -388,9 +402,14 @@ async def ai_career_assistant(
     elif payload.job_title:
         job_ctx = f"{payload.job_title}\n{payload.job_description}"
     profile = _load_user_profile_dict(db, current["user"].id)
-    return await career_assistant_reply(
-        message=payload.message,
-        profile=profile,
-        job_context=job_ctx,
-        user_id=current["user"].id,
-    )
+    ai_config.activate_target(current["user"].id, "career_assistant", db=db)
+    try:
+        _enforce_hosted_consent(payload.hosted_consent)
+        return await career_assistant_reply(
+            message=payload.message,
+            profile=profile,
+            job_context=job_ctx,
+            user_id=current["user"].id,
+        )
+    finally:
+        ai_config.reset_target()

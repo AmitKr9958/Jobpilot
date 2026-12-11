@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Bot,
   CheckCircle2,
@@ -11,6 +12,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
+import { AIProviderManager } from "@/components/ai-provider-manager";
 import {
   Badge,
   Card,
@@ -89,6 +91,21 @@ interface Status {
   error?: string;
 }
 
+/** Editable subset of PreferencesRead shown on this page. */
+interface PrefsForm {
+  preferred_locations: string;
+  target_designations: string;
+  required_skills: string;
+  min_salary: string;
+  max_salary: string;
+  remote_allowed: boolean;
+  company_exclusions: string;
+  skills_weight: number;
+  experience_weight: number;
+  location_weight: number;
+  compensation_weight: number;
+}
+
 function SettingsContent() {
   const auth = useAuth();
   const [registry, setRegistry] = useState<Registry | null>(null);
@@ -109,33 +126,22 @@ function SettingsContent() {
   const [newPassword, setNewPassword] = useState("");
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [passwordNotice, setPasswordNotice] = useState("");
-  const [prefs, setPrefs] = useState({
-    preferred_locations: "Remote",
-    target_designations: "",
-    required_skills: "",
-    min_salary: "",
-    max_salary: "",
-    remote_allowed: true,
-    company_exclusions: "",
-    skills_weight: 25,
-    experience_weight: 20,
-    location_weight: 5,
-    compensation_weight: 10,
-  });
+  const [passwordError, setPasswordError] = useState("");
+  const [prefs, setPrefs] = useState<PrefsForm | null>(null);
   const [prefsBusy, setPrefsBusy] = useState(false);
   const [prefsNotice, setPrefsNotice] = useState("");
+  const [prefsError, setPrefsError] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
     setHostedConsentState(getHostedAIConsent());
     setCompanionTok(getCompanionToken());
-    const [registryResult, statusResult, todayResult, allUsageResult, bridge, prefResult] = await Promise.allSettled([
+    const [registryResult, statusResult, todayResult, allUsageResult, prefResult] = await Promise.allSettled([
       api<Registry>("/api/v1/ai/providers"),
       api<Status>("/api/v1/ai/status"),
       api<AIUsageRow[]>("/api/v1/ai-usage/usage-today"),
       api<AIUsageRow[]>("/api/v1/ai-usage"),
-      checkLocalBridgeStatus(),
       api<{
         preferred_locations?: string;
         target_designations?: string;
@@ -147,6 +153,16 @@ function SettingsContent() {
         matching_weights_json?: string | null;
       }>("/api/v1/users/me/preferences"),
     ]);
+    // The local companion (127.0.0.1:11435) is optional. We deliberately do
+    // NOT probe it on page load: a refused localhost connection is expected
+    // when it isn't installed and would only create console noise and a false
+    // "something is broken" impression. The "Test local bridge" button is the
+    // explicit, user-initiated probe.
+    setBridgeStatus({
+      available: false,
+      via: "none",
+      error: "Not checked yet. Select Test local bridge to probe the extension or local companion.",
+    });
     if (registryResult.status === "fulfilled") setRegistry(registryResult.value);
     if (statusResult.status === "fulfilled") {
       setStatus(statusResult.value);
@@ -162,7 +178,6 @@ function SettingsContent() {
     }
     if (todayResult.status === "fulfilled") setUsageToday(todayResult.value);
     if (allUsageResult.status === "fulfilled") setUsageTotal(allUsageResult.value);
-    if (bridge.status === "fulfilled") setBridgeStatus(bridge.value);
     if (prefResult.status === "fulfilled") {
       const p = prefResult.value;
       let w = { skills_match: 0.25, experience_match: 0.2, location_match: 0.05, compensation_match: 0.1 };
@@ -184,6 +199,15 @@ function SettingsContent() {
         location_weight: Math.round((w.location_match ?? 0.05) * 100),
         compensation_weight: Math.round((w.compensation_match ?? 0.1) * 100),
       });
+      setPrefsError("");
+    } else {
+      // Never present fallback values as if they were the user's saved data.
+      setPrefs(null);
+      setPrefsError(
+        prefResult.reason instanceof ApiError
+          ? prefResult.reason.detail
+          : "Matching preferences could not be loaded.",
+      );
     }
     const failure = [registryResult, statusResult].find(
       (result) => result.status === "rejected",
@@ -227,7 +251,7 @@ function SettingsContent() {
   async function changePassword(event: React.FormEvent) {
     event.preventDefault();
     setPasswordBusy(true);
-    setError("");
+    setPasswordError("");
     setPasswordNotice("");
     try {
       const rotated = await api<{ access_token: string; token_type: string; user: { id: number; email: string; full_name?: string | null; role: string } }>(
@@ -247,7 +271,7 @@ function SettingsContent() {
       setNewPassword("");
       setPasswordNotice("Password updated cleanly and session token rotated.");
     } catch (err) {
-      setError(err instanceof ApiError ? err.detail : "Password update failed.");
+      setPasswordError(err instanceof ApiError ? err.detail : "Password update failed.");
     } finally {
       setPasswordBusy(false);
     }
@@ -255,8 +279,9 @@ function SettingsContent() {
 
   async function savePreferences(event: React.FormEvent) {
     event.preventDefault();
+    if (!prefs) return;
     setPrefsBusy(true);
-    setError("");
+    setPrefsError("");
     setPrefsNotice("");
     try {
       await api("/api/v1/users/me/preferences", {
@@ -279,7 +304,7 @@ function SettingsContent() {
       });
       setPrefsNotice("Job matching preferences saved.");
     } catch (err) {
-      setError(err instanceof ApiError ? err.detail : "Could not save preferences.");
+      setPrefsError(err instanceof ApiError ? err.detail : "Could not save preferences.");
     } finally {
       setPrefsBusy(false);
     }
@@ -308,7 +333,7 @@ function SettingsContent() {
     <>
       <PageHeader
         title="AI & settings"
-        description="The active provider is server-configured. This page never receives or stores an API key."
+        description="Configure your own AI providers, encrypted API keys, models and per-task routing. Local Ollama is the default."
         actions={
           <button type="button" onClick={() => void load()} className={buttonSecondary}>
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
@@ -322,6 +347,10 @@ function SettingsContent() {
       {loading ? (
         <Loading label="Checking provider status…" />
       ) : (
+        <>
+        <div className="mb-6">
+          <AIProviderManager />
+        </div>
         <div className="grid gap-6 xl:grid-cols-[1.2fr_1fr]">
           <div className="space-y-6">
             <Card className="p-5">
@@ -499,8 +528,8 @@ function SettingsContent() {
             <Card className="p-5">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-semibold">Local Ollama bridge</h2>
-                <Badge tone={bridgeStatus?.available ? "green" : "amber"}>
-                  {bridgeStatus?.available ? `connected (${bridgeStatus.via})` : "offline"}
+                <Badge tone={bridgeStatus?.available ? "green" : "slate"}>
+                  {bridgeStatus?.available ? `connected (${bridgeStatus.via})` : "not checked"}
                 </Badge>
               </div>
               <p className="mt-1 text-xs text-slate-500">
@@ -586,15 +615,21 @@ function SettingsContent() {
 
             <Card className="p-5">
               <h2 className="font-semibold">Job discovery &amp; matching preferences</h2>
+              {prefs ? (
+                <>
               <p className="mt-1 text-xs text-slate-500">
-                Feeds deterministic match weights, salary guardrails, and target locations.
+                Feeds deterministic match weights, salary guardrails, and target locations. The dedicated page is{" "}
+                <Link href="/settings/preferences" className="font-medium text-indigo-700 hover:underline">
+                  Settings → job search preferences
+                </Link>
+                .
               </p>
               <form onSubmit={savePreferences} className="mt-3 space-y-2.5 text-sm">
                 <label className="block">
                   <span className="text-xs font-medium text-slate-600">Preferred locations</span>
                   <input
                     value={prefs.preferred_locations}
-                    onChange={(e) => setPrefs((p) => ({ ...p, preferred_locations: e.target.value }))}
+                    onChange={(e) => setPrefs((p) => (p ? { ...p, preferred_locations: e.target.value } : p))}
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
                   />
                 </label>
@@ -602,7 +637,7 @@ function SettingsContent() {
                   <span className="text-xs font-medium text-slate-600">Target roles / designations</span>
                   <input
                     value={prefs.target_designations}
-                    onChange={(e) => setPrefs((p) => ({ ...p, target_designations: e.target.value }))}
+                    onChange={(e) => setPrefs((p) => (p ? { ...p, target_designations: e.target.value } : p))}
                     placeholder="Data Analyst, BI Engineer, Backend Engineer"
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
                   />
@@ -611,7 +646,7 @@ function SettingsContent() {
                   <span className="text-xs font-medium text-slate-600">Core required skills (comma-separated)</span>
                   <input
                     value={prefs.required_skills}
-                    onChange={(e) => setPrefs((p) => ({ ...p, required_skills: e.target.value }))}
+                    onChange={(e) => setPrefs((p) => (p ? { ...p, required_skills: e.target.value } : p))}
                     placeholder="Python, SQL, Power BI, FastAPI"
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
                   />
@@ -620,29 +655,29 @@ function SettingsContent() {
                   <span className="text-xs font-medium text-slate-600">Excluded companies (comma-separated)</span>
                   <input
                     value={prefs.company_exclusions}
-                    onChange={(e) => setPrefs((p) => ({ ...p, company_exclusions: e.target.value }))}
+                    onChange={(e) => setPrefs((p) => (p ? { ...p, company_exclusions: e.target.value } : p))}
                     placeholder="Companies to filter out"
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
                   />
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <label className="block">
-                    <span className="text-xs font-medium text-slate-600">Min salary</span>
+                    <span className="text-xs font-medium text-slate-600">Min salary (INR / year)</span>
                     <input
                       type="number"
                       min={0}
                       value={prefs.min_salary}
-                      onChange={(e) => setPrefs((p) => ({ ...p, min_salary: e.target.value }))}
+                      onChange={(e) => setPrefs((p) => (p ? { ...p, min_salary: e.target.value } : p))}
                       className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
                     />
                   </label>
                   <label className="block">
-                    <span className="text-xs font-medium text-slate-600">Max salary</span>
+                    <span className="text-xs font-medium text-slate-600">Max salary (INR / year)</span>
                     <input
                       type="number"
                       min={0}
                       value={prefs.max_salary}
-                      onChange={(e) => setPrefs((p) => ({ ...p, max_salary: e.target.value }))}
+                      onChange={(e) => setPrefs((p) => (p ? { ...p, max_salary: e.target.value } : p))}
                       className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
                     />
                   </label>
@@ -655,7 +690,7 @@ function SettingsContent() {
                       min={0}
                       max={100}
                       value={prefs.skills_weight}
-                      onChange={(e) => setPrefs((p) => ({ ...p, skills_weight: Number(e.target.value) || 0 }))}
+                      onChange={(e) => setPrefs((p) => (p ? { ...p, skills_weight: Number(e.target.value) || 0 } : p))}
                       className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1"
                     />
                   </label>
@@ -666,7 +701,7 @@ function SettingsContent() {
                       min={0}
                       max={100}
                       value={prefs.experience_weight}
-                      onChange={(e) => setPrefs((p) => ({ ...p, experience_weight: Number(e.target.value) || 0 }))}
+                      onChange={(e) => setPrefs((p) => (p ? { ...p, experience_weight: Number(e.target.value) || 0 } : p))}
                       className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1"
                     />
                   </label>
@@ -677,7 +712,7 @@ function SettingsContent() {
                       min={0}
                       max={100}
                       value={prefs.location_weight}
-                      onChange={(e) => setPrefs((p) => ({ ...p, location_weight: Number(e.target.value) || 0 }))}
+                      onChange={(e) => setPrefs((p) => (p ? { ...p, location_weight: Number(e.target.value) || 0 } : p))}
                       className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1"
                     />
                   </label>
@@ -688,7 +723,7 @@ function SettingsContent() {
                       min={0}
                       max={100}
                       value={prefs.compensation_weight}
-                      onChange={(e) => setPrefs((p) => ({ ...p, compensation_weight: Number(e.target.value) || 0 }))}
+                      onChange={(e) => setPrefs((p) => (p ? { ...p, compensation_weight: Number(e.target.value) || 0 } : p))}
                       className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1"
                     />
                   </label>
@@ -697,7 +732,7 @@ function SettingsContent() {
                   <input
                     type="checkbox"
                     checked={prefs.remote_allowed}
-                    onChange={(e) => setPrefs((p) => ({ ...p, remote_allowed: e.target.checked }))}
+                    onChange={(e) => setPrefs((p) => (p ? { ...p, remote_allowed: e.target.checked } : p))}
                     className="h-4 w-4 rounded border-slate-300 text-indigo-600"
                   />
                   Include remote roles
@@ -708,7 +743,20 @@ function SettingsContent() {
                 {prefsNotice ? (
                   <p className="rounded bg-emerald-50 p-2 text-xs text-emerald-800">{prefsNotice}</p>
                 ) : null}
+                {prefsError ? (
+                  <p className="rounded bg-rose-50 p-2 text-xs text-rose-800" role="alert">{prefsError}</p>
+                ) : null}
               </form>
+                </>
+              ) : (
+                <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900" role="status">
+                  Matching preferences could not be loaded, so this form is hidden instead of showing fallback values
+                  that are not yours. Open the{" "}
+                  <Link href="/settings/preferences" className="font-medium underline">preferences page</Link>{" "}
+                  or{" "}
+                  <button type="button" onClick={() => void load()} className="font-medium underline">retry</button>.
+                </div>
+              )}
             </Card>
 
             <Card className="p-5">
@@ -746,6 +794,9 @@ function SettingsContent() {
                 </button>
                 {passwordNotice ? (
                   <p className="rounded bg-emerald-50 p-2 text-xs text-emerald-800">{passwordNotice}</p>
+                ) : null}
+                {passwordError ? (
+                  <p className="rounded bg-rose-50 p-2 text-xs text-rose-800" role="alert">{passwordError}</p>
                 ) : null}
               </form>
             </Card>
@@ -787,6 +838,7 @@ function SettingsContent() {
             </Card>
           </div>
         </div>
+        </>
       )}
     </>
   );

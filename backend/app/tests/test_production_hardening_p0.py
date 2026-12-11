@@ -645,6 +645,26 @@ def test_hosted_consent_required_across_all_ai_routes(client, test_db, monkeypat
     monkeypatch.setattr(settings, "AI_API_KEY", "test-groq-key")
     assert ai_providers.is_loopback_provider() is False
 
+    # 3.5.0 made the per-user provider authoritative. The consent gate must
+    # inspect *that* endpoint, so point the account at a hosted provider (the
+    # auto-provisioned local Ollama target would rightly not need consent).
+    hosted = client.post(
+        "/api/v1/ai/config",
+        headers=headers,
+        json={
+            "provider_id": "hosted-groq",
+            "name": "Hosted Groq",
+            "kind": "openai",
+            "base_url": "https://api.groq.com/openai/v1",
+            "chat_path": "/chat/completions",
+            "api_key": "test-groq-key",
+            "default_model": "openai/gpt-oss-20b",
+            "enabled": True,
+            "is_default": True,
+        },
+    )
+    assert hosted.status_code == 201, hosted.text
+
     r_cl = client.post(f"/api/v1/cover-letters/{job_id}/generate", json={"job_title": "Analyst", "job_description": "SQL"}, headers=headers)
     r_sc = client.post(f"/api/v1/screening/{job_id}/draft-answers", json={"job_title": "Analyst", "job_description": "SQL", "questions": ["Why?"]}, headers=headers)
     r_opt = client.post(f"/api/v1/resumes/{res_id}/optimize", json={"job_title": "Analyst", "job_description": "SQL"}, headers=headers)

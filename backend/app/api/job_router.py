@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -14,6 +15,8 @@ from ..core import dependency
 from ..db import session as db_session
 
 router = APIRouter(prefix="", tags=["Jobs"])
+
+logger = logging.getLogger("jobpilot.pro.jobs")
 
 
 from ..db.session import get_db
@@ -330,6 +333,41 @@ def recompute_match(job_id: int, current: dict = Depends(dependency.get_current_
     candidate = _build_candidate(db, user.id)
     match = services.match.upsert_match(db, job, candidate)
     db.commit()
+    return schemas.JobMatchRead.model_validate(match)
+
+
+@router.post("/{job_id}/match/ai", response_model=schemas.JobMatchRead)
+def recompute_match_with_ai(
+    job_id: int,
+    current: dict = Depends(dependency.get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Explainable AI-enhanced match using the provider routed to `job_matching`.
+
+    Falls back to the deterministic score when no AI provider answers, so the
+    endpoint is always usable offline.
+    """
+    from ..services import ai_config, ai_match
+
+    job = services.job.get_by_id(db, job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    user = current["user"]
+    candidate = _build_candidate(db, user.id)
+    ai_config.activate_target(user.id, "job_matching", db=db)
+    try:
+        match = ai_match.upsert_ai_match(db, job, candidate)
+    except ai_config.ProviderValidationError:
+        # A broken provider selection is a configuration error the user can fix;
+        # returning a silent deterministic score would hide it.
+        raise
+    except Exception:  # noqa: BLE001 - never fail the match request
+        logger.warning("AI match failed; using deterministic score")
+        match = services.match.upsert_match(db, job, candidate)
+    finally:
+        ai_config.reset_target()
+    db.commit()
+    db.refresh(match)
     return schemas.JobMatchRead.model_validate(match)
 
 

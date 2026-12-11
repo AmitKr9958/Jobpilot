@@ -23,7 +23,7 @@ class Settings(BaseSettings):
 
     # App identity
     PROJECT_NAME: str = "AI JobPilot Pro"
-    VERSION: str = "3.4.0"
+    VERSION: str = "3.5.0"
     ENVIRONMENT: Annotated[str, Field(default="development")] = "development"
 
     # Connection strings
@@ -113,6 +113,10 @@ class Settings(BaseSettings):
     # Never accept an upstream URL from an API request.
     AI_PROXY_ALLOWED_HOSTS: Annotated[str, Field(default="127.0.0.1,localhost,::1")] = "127.0.0.1,localhost,::1"
     AI_ALLOWED_MODELS: Annotated[str, Field(default="")] = ""
+    # Per-user provider endpoints may point at loopback (local Ollama / LM Studio).
+    # Allowed by default in development/test; a deployed, multi-tenant instance
+    # must opt in explicitly because loopback is also where internal services live.
+    AI_ALLOW_LOOPBACK_PROVIDERS: Annotated[bool, Field(default=False)] = False
 
     # Job discovery config (mirrors the existing job-agent policy)
     MAX_JOB_AGE_DAYS: Annotated[int, Field(default=7)] = 7

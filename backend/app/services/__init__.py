@@ -53,6 +53,7 @@ from .system_services import (
     notification_preference_upsert,
     screening_a_add,
     screening_q_get_by_job,
+    search_history_add,
     subscription_get_by_user,
     subscription_upsert,
 )
@@ -110,6 +111,7 @@ __all__ = [
     "resume_list_by_user",
     "screening_a_add",
     "screening_q_get_by_job",
+    "search_history_add",
     "subscription_get_by_user",
     "subscription_upsert",
     "skill_get_by_user",
@@ -121,3 +123,6 @@ __all__ = [
     "cert_get_by_user",
     "cert_upsert",
 ]
+
+from . import ai_config
+

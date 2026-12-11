@@ -268,6 +268,10 @@ async def upload_resume(
             "experience": json.dumps(parsed.get("experience") or []),
             "education": json.dumps(parsed.get("education") or []),
             "certifications": json.dumps(parsed.get("certifications") or []),
+            "projects": json.dumps(parsed.get("projects") or []),
+            "awards": json.dumps(parsed.get("awards") or []),
+            "languages": json.dumps(parsed.get("languages") or []),
+            "publications": json.dumps(parsed.get("publications") or []),
         }
         for index, (section_type, content) in enumerate(section_values.items()):
             if content and content != "[]":
@@ -336,6 +340,7 @@ def get_resume_sections(
         .all()
     )
     sections = []
+    structured: dict = {}
     for row in rows:
         try:
             parsed_value = json.loads(row.content)
@@ -350,7 +355,28 @@ def get_resume_sections(
                 "source": "heuristic_extraction",
             }
         )
-    return {"resume_id": r_id, "extraction_method": "heuristic", "sections": sections}
+        structured[row.section_type] = parsed_value
+
+    # The review UI consumes a keyed structure, so compute the non-overlapping
+    # experience summary here too. Older API consumers keep using `sections`.
+    experience_entries = structured.get("experience")
+    if isinstance(experience_entries, list) and experience_entries:
+        from ..services.resume_parser_v2 import compute_total_experience
+
+        # Legacy rows (pre-3.5.0) stored experience as a list of strings. The
+        # parser now tolerates that shape, but normalise it here as well so a
+        # stale row can never crash the review UI with an AttributeError.
+        if not all(isinstance(entry, dict) for entry in experience_entries):
+            structured["experience_shape"] = "legacy_unstructured"
+        structured["total_experience"] = compute_total_experience(experience_entries)
+
+    return {
+        "resume_id": r_id,
+        "extraction_method": "heuristic_v2",
+        "sections": sections,
+        "structured": structured,
+        "total_experience": structured.get("total_experience"),
+    }
 
 
 @router.get("/{r_id}/compare/{other_id}")
@@ -368,6 +394,315 @@ def compare_resumes(
     _owned_resume(db, current["user"].id, r_id)
     _owned_resume(db, current["user"].id, other_id)
     return services.resume_compare.compare_resumes(db, current["user"].id, r_id, other_id)
+
+
+@router.get("/{r_id}/compare-version/{v_id}")
+def compare_resume_with_version(
+    r_id: int,
+    v_id: int,
+    current: dict = Depends(dependency.get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Compare the master résumé with one of its tailored versions.
+
+    This is what makes "original versus tailored" review possible: the tailored
+    output is stored as a ``resume_versions`` row (not a second résumé), so the
+    plain résumé-to-résumé diff could never reach it. Warnings are advisory and
+    the original document is never modified.
+    """
+    _owned_resume(db, current["user"].id, r_id)
+    version = (
+        db.query(models.ResumeVersion)
+        .filter(
+            models.ResumeVersion.id == v_id,
+            models.ResumeVersion.resume_id == r_id,
+            models.ResumeVersion.is_deleted != True,  # noqa: E712
+        )
+        .first()
+    )
+    if version is None:
+        raise HTTPException(status_code=404, detail="Résumé version not found")
+    return services.resume_compare.compare_resume_to_version(
+        db, current["user"].id, r_id, version
+    )
+
+
+def _upsert_section(db: Session, resume_id: int, section_type: str, content: str, order_index: int) -> None:
+    """Insert or update the single row for (resume_id, section_type).
+
+    ``resume_sections`` has a UNIQUE(resume_id, section_type) constraint, so
+    sections are updated in place rather than soft-deleted and re-inserted.
+    """
+    existing = (
+        db.query(models.ResumeSection)
+        .filter(
+            models.ResumeSection.resume_id == resume_id,
+            models.ResumeSection.section_type == section_type,
+        )
+        .first()
+    )
+    if existing is None:
+        db.add(
+            models.ResumeSection(
+                resume_id=resume_id,
+                section_type=section_type,
+                title=section_type.replace("_", " ").title(),
+                content=content,
+                order_index=order_index,
+                is_active=True,
+            )
+        )
+        return
+    existing.content = content
+    existing.order_index = order_index
+    existing.is_active = True
+    existing.is_deleted = False
+    existing.deleted_at = None
+
+
+def _retire_section(db: Session, resume_id: int, section_type: str) -> None:
+    """Soft-delete a parser-owned section the latest extraction no longer produces."""
+    existing = (
+        db.query(models.ResumeSection)
+        .filter(
+            models.ResumeSection.resume_id == resume_id,
+            models.ResumeSection.section_type == section_type,
+            models.ResumeSection.is_deleted != True,  # noqa: E712
+        )
+        .first()
+    )
+    if existing is None:
+        return
+    existing.is_active = False
+    if hasattr(existing, "soft_delete"):
+        existing.soft_delete()
+    else:  # pragma: no cover - defensive for older schema snapshots
+        existing.is_deleted = True
+
+
+def _validate_ym(value, label: str) -> str:
+    """Validate a user-supplied YYYY or YYYY-MM date.
+
+    The previous regex accepted ``0000``, ``9999``, ``2020-00`` and ``2020-13``;
+    those values later reach ``date()`` construction in the experience summary
+    and produced HTTP 500 on the next page load.
+    """
+    text = str(value).strip()
+    if not re.fullmatch(r"\d{4}(-\d{2})?", text):
+        raise HTTPException(
+            status_code=422, detail=f"{label} must be YYYY or YYYY-MM (or empty)"
+        )
+    year = int(text[:4])
+    if not 1900 <= year <= 2100:
+        raise HTTPException(
+            status_code=422, detail=f"{label} year must be between 1900 and 2100"
+        )
+    if len(text) == 7:
+        month = int(text[5:7])
+        if not 1 <= month <= 12:
+            raise HTTPException(status_code=422, detail=f"{label} month must be 01-12")
+    return text
+
+
+@router.post("/{r_id}/reparse")
+async def reparse_resume(
+    r_id: int,
+    current: dict = Depends(dependency.get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Re-run extraction on the stored original and replace the parsed sections.
+
+    The uploaded original is only ever read, never rewritten or deleted, so a
+    user can re-parse as often as they like without losing their document.
+    """
+    user_id = current["user"].id
+    resume = _owned_resume(db, user_id, r_id)
+    file_type = (resume.file_type or "").lower()
+    if file_type not in _ALLOWED:
+        raise HTTPException(status_code=422, detail="This resume has no re-parsable source file")
+    path = _safe_artifact_path(resume.file_path, user_id)
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="The stored original is no longer available")
+    raw = path.read_bytes()
+    if is_encrypted_resume(raw):
+        try:
+            plaintext = decrypt_resume_bytes(raw, user_id)
+        except EncryptionError:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Stored resume could not be decrypted",
+            ) from None
+    else:
+        plaintext = raw
+
+    try:
+        parsed = await asyncio.to_thread(parse_resume_bytes, plaintext, file_type)
+    except Exception:
+        logger.warning("Resume re-parse failed")
+        raise HTTPException(status_code=422, detail="The document could not be re-parsed") from None
+
+    section_values = {
+        "summary": parsed.get("summary") or "",
+        "skills": json.dumps(parsed.get("skills") or []),
+        "experience": json.dumps(parsed.get("experience") or []),
+        "education": json.dumps(parsed.get("education") or []),
+        "certifications": json.dumps(parsed.get("certifications") or []),
+        "awards": json.dumps(parsed.get("awards") or []),
+        "languages": json.dumps(parsed.get("languages") or []),
+        "publications": json.dumps(parsed.get("publications") or []),
+    }
+    # Replace only the sections this parser owns, and remove the ones that are
+    # no longer produced by the new extraction. Otherwise a stale section (for
+    # example an old `awards` list) silently survives a re-parse and the review
+    # UI shows data the document no longer contains.
+    for index, (section_type, content) in enumerate(section_values.items()):
+        if content and content != "[]":
+            _upsert_section(db, r_id, section_type, content, index)
+        else:
+            _retire_section(db, r_id, section_type)
+    db.commit()
+
+    return {
+        "resume_id": r_id,
+        "experience_count": len(parsed.get("experience") or []),
+        "extraction_method": parsed.get("extraction_method"),
+        "total_experience": parsed.get("total_experience"),
+        "sections": {
+            "summary": parsed.get("summary") or "",
+            "skills": parsed.get("skills") or [],
+            "experience": parsed.get("experience") or [],
+            "education": parsed.get("education") or [],
+            "certifications": parsed.get("certifications") or [],
+            "awards": parsed.get("awards") or [],
+            "languages": parsed.get("languages") or [],
+            "publications": parsed.get("publications") or [],
+        },
+    }
+
+
+@router.put("/{r_id}/sections/experience")
+def update_experience_section(
+    r_id: int,
+    payload: dict,
+    current: dict = Depends(dependency.get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Persist user corrections to the extracted employment history.
+
+    Only the parsed `experience` section is replaced; the uploaded document and
+    every other section stay untouched.
+    """
+    _owned_resume(db, current["user"].id, r_id)
+    entries = payload.get("entries")
+    if not isinstance(entries, list):
+        raise HTTPException(status_code=422, detail="Body must be {\"entries\": [...]}")
+    if len(entries) > 60:
+        raise HTTPException(status_code=422, detail="Too many employment entries")
+
+    cleaned: List[dict] = []
+    for raw in entries:
+        if not isinstance(raw, dict):
+            raise HTTPException(status_code=422, detail="Each entry must be an object")
+        company = str(raw.get("company") or "").strip()
+        designation = str(raw.get("designation") or "").strip()
+        if not company and not designation:
+            raise HTTPException(
+                status_code=422, detail="Every entry needs a company or a designation"
+            )
+
+        def _list_of(key: str) -> List[str]:
+            value = raw.get(key)
+            if isinstance(value, list):
+                return [str(v).strip() for v in value if str(v).strip()][:50]
+            if isinstance(value, str) and value.strip():
+                return [line.strip() for line in value.splitlines() if line.strip()][:50]
+            return []
+
+        start = raw.get("start_date") or None
+        end = raw.get("end_date") or None
+        start = _validate_ym(start, "start_date") if start else None
+        end = _validate_ym(end, "end_date") if end else None
+        cleaned.append(
+            {
+                "company": company[:255],
+                "designation": designation[:255],
+                "start_date": str(start) if start else None,
+                "end_date": None if raw.get("is_current") else (str(end) if end else None),
+                "is_current": bool(raw.get("is_current")),
+                "date_confidence": str(raw.get("date_confidence") or "manual")[:32],
+                "location": str(raw.get("location") or "")[:255],
+                "responsibilities": _list_of("responsibilities"),
+                "achievements": _list_of("achievements"),
+                "technologies": _list_of("technologies"),
+                "projects": _list_of("projects"),
+                "metrics": _list_of("metrics"),
+            }
+        )
+
+    _upsert_section(db, r_id, "experience", json.dumps(cleaned), 2)
+    synced = _sync_experience_to_profile(db, current["user"].id, cleaned)
+    db.commit()
+    return {
+        "resume_id": r_id,
+        "experience": cleaned,
+        "experience_count": len(cleaned),
+        "profile_roles_synced": synced,
+    }
+
+
+def _ym_to_date(value: Optional[str], *, end_of_month: bool = False):
+    """Convert a ``YYYY``/``YYYY-MM`` string into a real date (first of month)."""
+    from datetime import date
+
+    if not value:
+        return None
+    text = str(value).strip()
+    try:
+        if len(text) == 4:
+            return date(int(text), 12 if end_of_month else 1, 31 if end_of_month else 1)
+        year, month = text[:7].split("-")
+        return date(int(year), int(month), 1)
+    except (ValueError, TypeError):
+        return None
+
+
+def _sync_experience_to_profile(db: Session, user_id: int, entries: List[dict]) -> int:
+    """Mirror corrected résumé employment into the candidate profile.
+
+    The Profile tab, the completion indicator, matching and résumé generation all
+    read ``work_experience``; the review UI writes ``resume_sections``. Without
+    this sync a user would "save" employment history in résumé review and never
+    see it on their profile. Rows are upserted (company/designation/dates key),
+    never deleted, so profile-only entries are preserved.
+    """
+    from ..services import work_experience as we
+
+    synced = 0
+    for entry in entries:
+        company = (entry.get("company") or "").strip()
+        designation = (entry.get("designation") or "").strip()
+        # The profile row requires both fields. Never invent "Unknown" to force
+        # a match: an incomplete résumé entry is simply not mirrored.
+        if not company or not designation:
+            continue
+        try:
+            payload = schemas.WorkExperienceCreate(
+                company=company,
+                designation=designation,
+                location=(entry.get("location") or None),
+                start_date=_ym_to_date(entry.get("start_date")),
+                end_date=None if entry.get("is_current") else _ym_to_date(entry.get("end_date")),
+                current=bool(entry.get("is_current")),
+                responsibilities="\n".join(entry.get("responsibilities") or []) or None,
+                achievements="\n".join(entry.get("achievements") or []) or None,
+                description=None,
+            )
+        except Exception:  # noqa: BLE001 - never fail the résumé save on a profile sync
+            logger.warning("Could not map résumé employment entry into the profile")
+            continue
+        we.work_upsert(db, user_id, payload)
+        synced += 1
+    return synced
 
 
 @router.get("/{r_id}/download")
@@ -498,9 +833,8 @@ async def optimize_for_job(
     db: Session = Depends(get_db),
 ):
     """Generate an ATS-tailored resume version with the configured AI model."""
-    from ..services import ai_providers
+    from ..services import ai_config, ai_providers
 
-    ai_providers.enforce_hosted_consent(payload.hosted_consent)
     resume = _owned_resume(db, current["user"].id, r_id)
     master_sections = payload.master_sections or {}
     if not master_sections:
@@ -525,20 +859,26 @@ async def optimize_for_job(
     if payload.job_id is not None and services.job.get_by_id(db, payload.job_id) is None:
         raise HTTPException(status_code=404, detail="Job not found")
 
+    ai_config.activate_target(current["user"].id, "resume_tailoring", db=db)
     try:
-        result = await services.ai.optimize_resume(
-            master_sections=master_sections,
-            job_title=payload.job_title,
-            job_description=payload.job_description,
-            company_summary=payload.company_summary,
-            profile=payload.profile or {},
-            user_id=current["user"].id,
-        )
-    except Exception as exc:  # pragma: no cover - defensive
-        logger.warning("AI resume optimisation failed (%s)", type(exc).__name__)
-        raise HTTPException(
-            status_code=502, detail="AI optimisation failed (downstream service error)"
-        ) from None
+        # The consent gate must judge the routed provider, not the env provider.
+        ai_providers.enforce_hosted_consent(payload.hosted_consent)
+        try:
+            result = await services.ai.optimize_resume(
+                master_sections=master_sections,
+                job_title=payload.job_title,
+                job_description=payload.job_description,
+                company_summary=payload.company_summary,
+                profile=payload.profile or {},
+                user_id=current["user"].id,
+            )
+        except Exception as exc:  # pragma: no cover - defensive
+            logger.warning("AI resume optimisation failed (%s)", type(exc).__name__)
+            raise HTTPException(
+                status_code=502, detail="AI optimisation failed (downstream service error)"
+            ) from None
+    finally:
+        ai_config.reset_target()
 
     services.resume_generate_version(
         db,

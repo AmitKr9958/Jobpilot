@@ -84,12 +84,12 @@ class PreferencesRead(BaseModel):
     max_salary: Optional[int] = None
     min_experience: Optional[int] = None
     max_experience: Optional[int] = None
-    preferred_locations: str = "Delhi, Gurugram, Noida, Delhi NCR, Remote"
-    employment_types: str = "Full Time,Contract,Freelance"
-    required_skills: str = "Power BI,DAX,Power Query,M,SQL,T-SQL,data modeling,ETL,dashboard development,reporting automation,analytics,Microsoft Fabric"
+    preferred_locations: str = ""
+    employment_types: str = ""
+    required_skills: str = ""
     company_exclusions: str = ""
     industry_exclusions: str = ""
-    required_technologies: str = "SQL,Power BI,DAX,T-SQL"
+    required_technologies: str = ""
     seniority: str = ""
     auto_apply: bool = False
     max_applications_per_run: int = 5

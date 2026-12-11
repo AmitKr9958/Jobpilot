@@ -20,3 +20,4 @@ from .search_history_router import router as search_history_router
 from .subscription_router import router as subscription_router
 from .tasks_router import router as tasks_router
 from .users_router import router as users_router
+from .ai_config_router import router as ai_config_router

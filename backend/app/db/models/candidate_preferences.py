@@ -26,14 +26,16 @@ class CandidatePreferences(Base, SoftDeleteMixin):
     max_experience = Column(Integer, nullable=True)
 
     # Location (free text, e.g. "Delhi, Delhi NCR, Remote")
-    preferred_locations = Column(String(2048), nullable=False, default="Delhi, Gurugram, Noida, Delhi NCR, Remote")
+    # Empty by default: the product must never show fabricated preferences as
+    # if the candidate had entered them. The user fills these in.
+    preferred_locations = Column(String(2048), nullable=False, default="")
 
     # Enumeration filters
-    employment_types = Column(String(1024), nullable=False, default="Full Time,Contract,Freelance")
-    required_skills = Column(String(2048), nullable=False, default="Power BI,DAX,Power Query,M,SQL,T-SQL,data modeling,ETL,dashboard development,reporting automation,analytics,Microsoft Fabric")
+    employment_types = Column(String(1024), nullable=False, default="")
+    required_skills = Column(String(2048), nullable=False, default="")
     company_exclusions = Column(String(2048), nullable=False, default="")
     industry_exclusions = Column(String(2048), nullable=False, default="")
-    required_technologies = Column(String(1024), nullable=False, default="SQL,Power BI,DAX,T-SQL")
+    required_technologies = Column(String(1024), nullable=False, default="")
     seniority = Column(String(128), nullable=True, default="")
 
     # Automation policy

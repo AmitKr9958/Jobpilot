@@ -26,6 +26,10 @@ class AIUsageLog(Base):
     cost_usd = Column(Float, nullable=True)
     input_text = Column(Text, nullable=True)  # truncated input for audit
     output_text = Column(Text, nullable=True)  # truncated output for audit
+    # Outcome of the call: "ok" | "fallback" | "template" | "error".
+    # Never contains credentials or request content; just the failure class/message.
+    status = Column(String(32), nullable=False, default="ok", server_default="ok")
+    error = Column(String(500), nullable=True)  # short bounded failure reason
 
     user = relationship("User", back_populates="ai_usage")
 

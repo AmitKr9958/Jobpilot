@@ -1,4 +1,4 @@
-"""All 33 ORM models for the JobPilot Pro database."""
+﻿"""All 33 ORM models for the JobPilot Pro database."""
 
 from .audit_logs import AuditLog
 from .applications import Application
@@ -48,5 +48,9 @@ __all__ = [
     "ResumeVersion", "RevokedToken", "SavedSearch", "ScheduledJob", "ScheduledJobRun",
     "ScreeningAnswer", "ScreeningQuestion", "Skill",
     "Subscription", "UserIntegration", "UserProfile", "User",
-    "WorkExperience", "AIUsageLog",
+    "WorkExperience", "AIUsageLog", "AIProviderConfig", "AIRoutingRule",
 ]
+
+from .ai_provider_configs import AIProviderConfig, AIRoutingRule
+
+

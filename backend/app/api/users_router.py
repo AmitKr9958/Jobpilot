@@ -35,7 +35,12 @@ def me(current: Annotated[dict, Depends(dependency.get_current_user)]):
 def profile_me(current: Annotated[dict, Depends(dependency.get_current_user)], db: Session = Depends(get_db)):
     p = services.user.profile_get_by_user(db, current["user"].id)
     if not p:
-        raise HTTPException(status_code=404, detail="Profile not found")
+        # A brand-new account (registered without a display name) has no profile
+        # row. Provisioning an empty one gives the Profile tab a usable form
+        # instead of a red "Profile not found" error on first visit.
+        p = services.user.profile_provision(db, current["user"].id)
+        db.commit()
+        db.refresh(p)
     return p
 
 

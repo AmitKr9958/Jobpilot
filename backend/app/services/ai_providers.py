@@ -136,8 +136,23 @@ def _endpoint_host() -> str:
     return (parsed.hostname or "").lower()
 
 
-def is_loopback_provider() -> bool:
-    return _endpoint_host() in {"127.0.0.1", "localhost", "::1"}
+def is_loopback_provider(base_url: str | None = None) -> bool:
+    """True when the AI endpoint that will serve a request runs on this machine.
+
+    The per-user provider configuration (AI Settings) can point anywhere, so the
+    consent gate must inspect the *resolved request target* rather than only the
+    server-wide ``AI_BASE_URL``. Otherwise a user-configured hosted provider
+    would transmit résumé data with ``hosted_consent=false``.
+    """
+    url = (base_url or "").strip()
+    if not url:
+        from . import ai_config
+
+        target = ai_config.active_target() or {}
+        url = str(target.get("base_url") or "")
+    if not url:
+        url = settings.AI_BASE_URL
+    return (urlsplit(url).hostname or "").lower() in {"127.0.0.1", "localhost", "::1"}
 
 
 def validate_openrouter_model(model_name: str | None) -> tuple[bool, str]:
@@ -149,9 +164,9 @@ def validate_openrouter_model(model_name: str | None) -> tuple[bool, str]:
     return True, ""
 
 
-def enforce_hosted_consent(hosted_consent: bool) -> None:
+def enforce_hosted_consent(hosted_consent: bool, base_url: str | None = None) -> None:
     """Require explicit user opt-in before transmitting profile/resume data off-device."""
-    if not is_loopback_provider() and not hosted_consent:
+    if not is_loopback_provider(base_url) and not hosted_consent:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Explicit user consent is required before sending profile, resume, or job data to a hosted AI provider.",

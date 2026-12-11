@@ -188,7 +188,15 @@ class TestPostgresProtectedEndpoints:
         assert resp.status_code == 200, resp.text
         body = resp.json()
         assert body["id"] > 0
-        assert body["preferred_locations"].strip() != ""
+        # 3.5.0 removed fabricated preference defaults; the row starts empty.
+        assert body["preferred_locations"] == ""
+        saved = client.put(
+            "/api/v1/users/me/preferences",
+            headers={"Authorization": f"Bearer {tok}"},
+            json={"preferred_locations": "Noida, Remote"},
+        )
+        assert saved.status_code == 200, saved.text
+        assert saved.json()["preferred_locations"] == "Noida, Remote"
         again = client.get("/api/v1/users/me/preferences", headers={"Authorization": f"Bearer {tok}"})
         assert again.status_code == 200, again.text
         assert again.json()["id"] == body["id"]

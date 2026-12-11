@@ -18,6 +18,7 @@ Contract (kept explicit on purpose):
 
 from __future__ import annotations
 
+import contextvars
 import json
 import re
 import logging
@@ -31,7 +32,7 @@ from ..config import settings
 from ..db import session as db_session
 from ..db.models.ai_usage_logs import AIUsageLog
 from ..schemas import ResumeOptimizeOut
-from . import ai_providers
+from . import ai_config, ai_providers
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +50,18 @@ class AIUnavailableError(Exception):
     """Raised when the AI provider is unreachable or returns no usable text."""
 
 
+def _active_override() -> Optional[Dict[str, Any]]:
+    """Per-user provider/model selected for the current task, if any."""
+    try:
+        return ai_config.active_target()
+    except Exception:
+        return None
+
+
 def _effective_base() -> str:
+    override = _active_override()
+    if override and override.get("base_url"):
+        return str(override["base_url"]).rstrip("/")
     if _OLLAMA_BASE != _INIT_BASE:
         return _OLLAMA_BASE.rstrip("/")
     return settings.AI_BASE_URL.rstrip("/")
@@ -58,6 +70,9 @@ def _effective_base() -> str:
 def _effective_model(model: Optional[str] = None) -> str:
     if model:
         return model
+    override = _active_override()
+    if override and override.get("model"):
+        return str(override["model"])
     if _MODEL != _INIT_MODEL:
         return _MODEL
     return settings.AI_MODEL
@@ -82,16 +97,73 @@ def _timeout() -> httpx.Timeout:
     return httpx.Timeout(float(value), connect=10.0)
 
 
-def _headers() -> Dict[str, str]:
-    key = (settings.AI_API_KEY or "").strip()
-    return {"Authorization": f"Bearer {key}"} if key else {}
+def _headers(target: Optional[Dict[str, Any]] = None) -> Dict[str, str]:
+    """Build provider-appropriate auth headers for the resolved target."""
+    override = _active_override() if target is None else target
+    if override:
+        key = (override.get("api_key") or "").strip()
+        kind = str(override.get("kind") or "").lower()
+    else:
+        key = (settings.AI_API_KEY or "").strip()
+        kind = "openai"
+    if not key:
+        return {}
+    if kind == "anthropic":
+        # Anthropic uses its own auth header plus a required API version.
+        return {"x-api-key": key, "anthropic-version": "2023-06-01"}
+    return {"Authorization": f"Bearer {key}"}
 
 
-def _is_ollama_provider() -> bool:
+def _is_ollama_provider(target: Optional[Dict[str, Any]] = None) -> bool:
+    override = _active_override() if target is None else target
+    if override:
+        return str(override.get("kind") or "").lower() == "local"
     return (settings.AI_PROVIDER or "ollama").strip().lower() in {"ollama", "local"}
 
 
-def _validate_outbound(base_url: str, model_name: str) -> None:
+def _target_kind(target: Optional[Dict[str, Any]] = None) -> str:
+    override = _active_override() if target is None else target
+    if override:
+        return str(override.get("kind") or "openai").lower()
+    return (settings.AI_PROVIDER or "openai").strip().lower()
+
+
+def _chat_url_for(base_url: str, target: Optional[Dict[str, Any]] = None) -> str:
+    """Resolve the completion URL from the user-configured ``chat_path``.
+
+    User-configured providers carry their own path so a bare base URL such as
+    ``https://host/v1`` plus ``/chat/completions`` works, and non-standard
+    gateways can point at whatever path they expose.
+    """
+    base = (base_url or "").rstrip("/")
+    path = ""
+    if target:
+        path = str(target.get("chat_path") or "").strip()
+    if not path:
+        path = "/chat/completions"
+    if not path.startswith("/"):
+        path = "/" + path
+    return f"{base}{path}"
+
+
+def _report_provider() -> str:
+    """Provider name for user-facing attribution (never the global env default)."""
+    target = _active_override()
+    if target and target.get("provider_name"):
+        return str(target["provider_name"])
+    if target and target.get("provider_id"):
+        return str(target["provider_id"])
+    return settings.AI_PROVIDER
+
+
+def _validate_outbound(base_url: str, model_name: str, target: Optional[Dict[str, Any]] = None) -> None:
+    if target or _active_override():
+        # User-configured providers already went through strict validation when
+        # they were saved (ai_config.validate_base_url). Re-validate the model
+        # identifier shape so a hand-typed value cannot smuggle request paths.
+        if model_name and not re.fullmatch(r"[A-Za-z0-9._:/@+\-]{1,200}", str(model_name)):
+            raise AIUnavailableError("The configured model identifier contains invalid characters.")
+        return
     ok, reason = ai_providers.is_trusted_destination(base_url)
     if not ok:
         raise AIUnavailableError(reason)
@@ -191,6 +263,155 @@ def _translate_error(exc: Exception) -> AIUnavailableError:
     return AIUnavailableError(f"AI provider request failed ({type(exc).__name__}).")
 
 
+def _normalize_anthropic(data: Dict[str, Any], requested_model: str) -> Dict[str, Any]:
+    """Translate an Anthropic Messages response into the OpenAI chat shape."""
+    blocks = data.get("content") or []
+    text = "".join(
+        str(block.get("text") or "")
+        for block in blocks
+        if isinstance(block, dict) and block.get("type") in {None, "text"}
+    )
+    usage = data.get("usage") or {}
+    prompt_toks = int(usage.get("input_tokens") or 0)
+    comp_toks = int(usage.get("output_tokens") or 0)
+    return {
+        "id": data.get("id") or "anthropic-message",
+        "model": data.get("model") or requested_model,
+        "choices": [
+            {
+                "index": 0,
+                "message": {"role": "assistant", "content": text},
+                "finish_reason": data.get("stop_reason") or "stop",
+            }
+        ],
+        "usage": {
+            "prompt_tokens": prompt_toks,
+            "completion_tokens": comp_toks,
+            "total_tokens": prompt_toks + comp_toks,
+        },
+    }
+
+
+def _build_anthropic_payload(
+    messages: List[Dict[str, str]],
+    *,
+    model: str,
+    max_tokens: int,
+    temperature: float,
+) -> Dict[str, Any]:
+    """Build an Anthropic Messages payload (system prompt is a top-level field)."""
+    system_parts: List[str] = []
+    turns: List[Dict[str, str]] = []
+    for message in messages:
+        role = message.get("role")
+        content = str(message.get("content") or "")
+        if role == "system":
+            system_parts.append(content)
+        else:
+            turns.append(
+                {"role": "assistant" if role == "assistant" else "user", "content": content}
+            )
+    if not turns:
+        turns = [{"role": "user", "content": ""}]
+    payload: Dict[str, Any] = {
+        "model": model,
+        "messages": turns,
+        "max_tokens": max_tokens,
+        "temperature": temperature,
+    }
+    if system_parts:
+        payload["system"] = "\n\n".join(system_parts)
+    return payload
+
+
+def _build_request(
+    target: Optional[Dict[str, Any]],
+    messages: List[Dict[str, str]],
+    *,
+    model: Optional[str],
+    max_tokens: int,
+    temperature: float,
+    think: Optional[bool],
+) -> Tuple[str, Dict[str, Any], Dict[str, str], str]:
+    """Return (url, json_body, headers, protocol) for the resolved target."""
+    if target is not None and target.get("base_url"):
+        base_url = str(target["base_url"]).rstrip("/")
+        resolved_model = model or str(target.get("model") or "")
+        # httpx sets Content-Type for the json= body; only auth headers are added.
+        headers = _headers(target)
+        kind = _target_kind(target)
+        if kind == "local":
+            parsed = urlsplit(base_url)
+            url = f"{parsed.scheme}://{parsed.netloc}/api/chat"
+            payload = _build_ollama_native_payload(
+                messages,
+                model=resolved_model,
+                max_tokens=max_tokens,
+                temperature=temperature,
+                think=think,
+            )
+            return url, payload, headers, "ollama_native"
+        if kind == "anthropic":
+            url = _chat_url_for(base_url, target)
+            payload = _build_anthropic_payload(
+                messages,
+                model=resolved_model,
+                max_tokens=max_tokens,
+                temperature=temperature,
+            )
+            return url, payload, headers, "anthropic"
+        url = _chat_url_for(base_url, target)
+        payload = _build_payload(
+            messages,
+            model=resolved_model,
+            max_tokens=max_tokens,
+            temperature=temperature,
+            think=think,
+        )
+        return url, payload, headers, "openai"
+
+    # Legacy server-configured provider path (environment driven).
+    base_url = _effective_base()
+    resolved_model = _effective_model(model)
+    headers = _headers(None)
+    if _is_ollama_provider():
+        parsed = urlsplit(base_url)
+        url = f"{parsed.scheme}://{parsed.netloc}/api/chat"
+        payload = _build_ollama_native_payload(
+            messages,
+            model=resolved_model,
+            max_tokens=max_tokens,
+            temperature=temperature,
+            think=think,
+        )
+        return url, payload, headers, "ollama_native"
+    url = _chat_url_for(base_url, None)
+    payload = _build_payload(
+        messages,
+        model=resolved_model,
+        max_tokens=max_tokens,
+        temperature=temperature,
+        think=think,
+    )
+    return url, payload, headers, "openai"
+
+
+def _normalize_response(
+    protocol: str, body: Any, requested_model: str
+) -> Dict[str, Any]:
+    if not isinstance(body, dict):
+        raise AIUnavailableError("AI provider returned a non-object response.")
+    if protocol == "ollama_native":
+        return _normalize_ollama_native(body, requested_model)
+    if protocol == "anthropic":
+        return _normalize_anthropic(body, requested_model)
+    return body
+
+
+def _fallback_from_primary_error(exc: Exception) -> "AIUnavailableError":
+    return _translate_error(exc)
+
+
 async def _chat(
     messages: List[Dict[str, str]],
     *,
@@ -199,49 +420,122 @@ async def _chat(
     temperature: float = 0.3,
     think: Optional[bool] = None,
 ) -> Dict[str, Any]:
-    """POST to the configured AI provider and return the normalized OpenAI-shape JSON body."""
-    base_url = _effective_base()
-    resolved_model = _effective_model(model)
-    _validate_outbound(base_url, resolved_model)
+    """POST to the configured AI provider and return the normalized OpenAI-shape JSON body.
 
-    async with httpx.AsyncClient(timeout=_timeout()) as client:
+    When the user has explicitly configured a fallback provider for this task it
+    is used *only* after the primary attempt fails, and the caller is told which
+    provider served the request via ``_last_served_by``.
+    """
+    target = _active_override()
+    try:
+        body = await _chat_once(
+            target,
+            messages,
+            model=model,
+            max_tokens=max_tokens,
+            temperature=temperature,
+            think=think,
+        )
+        _set_served_by(target)
+        return body
+    except AIUnavailableError as primary_error:
+        fallback = ai_config.fallback_target() if target else None
+        if not fallback:
+            raise
         try:
-            if _is_ollama_provider():
-                parsed = urlsplit(base_url)
-                native_url = f"{parsed.scheme}://{parsed.netloc}/api/chat"
-                native_payload = _build_ollama_native_payload(
-                    messages,
-                    model=resolved_model,
-                    max_tokens=max_tokens,
-                    temperature=temperature,
-                    think=think,
-                )
-                resp = await client.post(native_url, json=native_payload, headers=_headers())
-                resp.raise_for_status()
-                raw = resp.json()
-                if not isinstance(raw, dict):
-                    raise AIUnavailableError("AI provider returned a non-object response.")
-                return _normalize_ollama_native(raw, resolved_model)
-
-            payload = _build_payload(
+            body = await _chat_once(
+                fallback,
                 messages,
-                model=resolved_model,
+                model=None,
                 max_tokens=max_tokens,
                 temperature=temperature,
                 think=think,
             )
-            resp = await client.post(
-                f"{base_url}/chat/completions", json=payload, headers=_headers()
-            )
+        except AIUnavailableError:
+            # Surface the primary failure: it is the provider the user chose.
+            raise primary_error
+        _set_served_by(fallback, used_fallback=True)
+        return body
+
+
+_SERVED_BY: contextvars.ContextVar[Optional[Dict[str, Any]]] = contextvars.ContextVar(
+    "ai_served_by", default=None
+)
+
+
+def _set_served_by(target: Optional[Dict[str, Any]], *, used_fallback: bool = False) -> None:
+    if not target:
+        return
+    _SERVED_BY.set(
+        {
+            "provider_name": target.get("provider_name"),
+            "provider_id": target.get("provider_id"),
+            "config_id": target.get("config_id"),
+            "model": target.get("model"),
+            "used_fallback": used_fallback,
+        }
+    )
+
+
+def served_by() -> Optional[Dict[str, Any]]:
+    """Which provider/model actually answered the most recent AI call."""
+    return _SERVED_BY.get()
+
+
+def reset_served_by() -> None:
+    _SERVED_BY.set(None)
+
+
+def ai_report_provider() -> str:
+    """Public helper: provider name that served the last call (or the selection)."""
+    served = _SERVED_BY.get() or {}
+    return str(served.get("provider_name") or _report_provider())
+
+
+def ai_report_model() -> str:
+    """Public helper: model that served the last call (or the selection)."""
+    served = _SERVED_BY.get() or {}
+    return str(served.get("model") or _effective_model(None))
+
+
+async def _chat_once(
+    target: Optional[Dict[str, Any]],
+    messages: List[Dict[str, str]],
+    *,
+    model: Optional[str],
+    max_tokens: int,
+    temperature: float,
+    think: Optional[bool],
+) -> Dict[str, Any]:
+    resolved_model = (
+        model
+        or (str(target.get("model") or "") if target else "")
+        or _effective_model(None)
+    )
+    base_url = (
+        str(target["base_url"]).rstrip("/")
+        if target and target.get("base_url")
+        else _effective_base()
+    )
+    _validate_outbound(base_url, resolved_model, target)
+    url, payload, headers, protocol = _build_request(
+        target,
+        messages,
+        model=resolved_model,
+        max_tokens=max_tokens,
+        temperature=temperature,
+        think=think,
+    )
+    async with httpx.AsyncClient(timeout=_timeout()) as client:
+        try:
+            resp = await client.post(url, json=payload, headers=headers)
             resp.raise_for_status()
             body = resp.json()
         except AIUnavailableError:
             raise
         except Exception as exc:  # noqa: BLE001 - translated below
             raise _translate_error(exc) from exc
-    if not isinstance(body, dict):
-        raise AIUnavailableError("AI provider returned a non-object response.")
-    return body
+    return _normalize_response(protocol, body, resolved_model)
 
 
 def chat_sync(
@@ -252,49 +546,80 @@ def chat_sync(
     temperature: float = 0.3,
     think: Optional[bool] = None,
 ) -> str:
-    """Blocking chat completion returning assistant text (for sync call sites)."""
-    base_url = _effective_base()
-    resolved_model = _effective_model(model)
-    _validate_outbound(base_url, resolved_model)
+    """Blocking chat completion returning assistant text (for sync call sites).
 
+    Mirrors :func:`_chat`: the user-configured fallback is used only after the
+    primary provider fails, and the caller can see who answered via ``served_by``.
+    """
+    target = _active_override()
+    try:
+        body = _chat_sync_once(
+            target,
+            messages,
+            model=model,
+            max_tokens=max_tokens,
+            temperature=temperature,
+            think=think,
+        )
+        _set_served_by(target)
+    except AIUnavailableError as primary_error:
+        fallback = ai_config.fallback_target() if target else None
+        if not fallback:
+            raise
+        try:
+            body = _chat_sync_once(
+                fallback,
+                messages,
+                model=None,
+                max_tokens=max_tokens,
+                temperature=temperature,
+                think=think,
+            )
+        except AIUnavailableError:
+            # Surface the primary failure: it is the provider the user chose.
+            raise primary_error
+        _set_served_by(fallback, used_fallback=True)
+    return _extract_content(body)
+
+
+def _chat_sync_once(
+    target: Optional[Dict[str, Any]],
+    messages: List[Dict[str, str]],
+    *,
+    model: Optional[str],
+    max_tokens: int,
+    temperature: float,
+    think: Optional[bool],
+) -> Dict[str, Any]:
+    resolved_model = (
+        model
+        or (str(target.get("model") or "") if target else "")
+        or _effective_model(None)
+    )
+    base_url = (
+        str(target["base_url"]).rstrip("/")
+        if target and target.get("base_url")
+        else _effective_base()
+    )
+    _validate_outbound(base_url, resolved_model, target)
+    url, payload, headers, protocol = _build_request(
+        target,
+        messages,
+        model=resolved_model,
+        max_tokens=max_tokens,
+        temperature=temperature,
+        think=think,
+    )
     with httpx.Client(timeout=_timeout()) as client:
         try:
-            if _is_ollama_provider():
-                parsed = urlsplit(base_url)
-                native_url = f"{parsed.scheme}://{parsed.netloc}/api/chat"
-                native_payload = _build_ollama_native_payload(
-                    messages,
-                    model=resolved_model,
-                    max_tokens=max_tokens,
-                    temperature=temperature,
-                    think=think,
-                )
-                resp = client.post(native_url, json=native_payload, headers=_headers())
-                resp.raise_for_status()
-                raw = resp.json()
-                if not isinstance(raw, dict):
-                    raise AIUnavailableError("AI provider returned a non-object response.")
-                body = _normalize_ollama_native(raw, resolved_model)
-            else:
-                payload = _build_payload(
-                    messages,
-                    model=resolved_model,
-                    max_tokens=max_tokens,
-                    temperature=temperature,
-                    think=think,
-                )
-                resp = client.post(
-                    f"{base_url}/chat/completions", json=payload, headers=_headers()
-                )
-                resp.raise_for_status()
-                body = resp.json()
+            resp = client.post(url, json=payload, headers=headers)
+            resp.raise_for_status()
+            body = resp.json()
         except AIUnavailableError:
             raise
         except Exception as exc:  # noqa: BLE001 - translated below
             raise _translate_error(exc) from exc
-    if not isinstance(body, dict):
-        raise AIUnavailableError("AI provider returned a non-object response.")
-    return _extract_content(body)
+    return _normalize_response(protocol, body, resolved_model)
 
 
 async def ollama_chat(
@@ -378,19 +703,35 @@ async def chat(
 
 
 async def list_models() -> List[str]:
-    """Discover model IDs from the configured Ollama or OpenAI-compatible server."""
-    base_url = _effective_base()
-    ok, reason = ai_providers.is_trusted_destination(base_url)
-    if not ok:
-        raise AIUnavailableError(reason)
-    if _is_ollama_provider():
-        parsed = urlsplit(base_url)
-        discovery_url = f"{parsed.scheme}://{parsed.netloc}/api/tags"
+    """Discover model IDs from the active provider."""
+    target = _active_override()
+    if target and target.get("base_url"):
+        base_url = str(target["base_url"]).rstrip("/")
+        kind = _target_kind(target)
+        headers = _headers(target)
+        if kind == "local":
+            parsed = urlsplit(base_url)
+            discovery_url = f"{parsed.scheme}://{parsed.netloc}/api/tags"
+        else:
+            path = str(target.get("models_path") or "/models").strip() or "/models"
+            if not path.startswith("/"):
+                path = "/" + path
+            discovery_url = f"{base_url}{path}"
     else:
-        discovery_url = f"{base_url}/models"
+        base_url = _effective_base()
+        ok, reason = ai_providers.is_trusted_destination(base_url)
+        if not ok:
+            raise AIUnavailableError(reason)
+        headers = _headers(None)
+        kind = "local" if _is_ollama_provider() else "openai"
+        if kind == "local":
+            parsed = urlsplit(base_url)
+            discovery_url = f"{parsed.scheme}://{parsed.netloc}/api/tags"
+        else:
+            discovery_url = f"{base_url}/models"
     try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.get(discovery_url, headers=_headers())
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            resp = await client.get(discovery_url, headers=headers)
             resp.raise_for_status()
             body = resp.json()
     except Exception as exc:  # noqa: BLE001 - surfaced as unavailable
@@ -399,7 +740,7 @@ async def list_models() -> List[str]:
         ) from exc
     candidates = (
         body.get("models") or []
-        if _is_ollama_provider()
+        if kind == "local"
         else body.get("data") or body.get("models") or []
     )
     models: List[str] = []
@@ -417,7 +758,7 @@ async def health() -> Dict[str, Any]:
     configured = _effective_model()
     models = await list_models()
     return {
-        "provider": settings.AI_PROVIDER,
+        "provider": _report_provider(),
         "configured_model": configured,
         "model_available": configured in models,
         "models": models,
@@ -480,22 +821,38 @@ async def optimize_resume(
             output_text=text,
             user_id=user_id,
         )
+        served = served_by() or {}
+        served_provider = served.get("provider_name") or _report_provider()
+        served_model = body.get("model") or served.get("model") or _effective_model(None)
+        note = f"AI-optimized using {served_provider} ({served_model})."
+        if served.get("used_fallback"):
+            note += " The preferred provider failed, so the configured fallback answered."
         return ResumeOptimizeOut(
             optimized_sections=sections,
-            revision_notes=(
-                f"AI-optimized using {settings.AI_PROVIDER} "
-                f"({body.get('model') or _effective_model()})."
-            ),
+            revision_notes=note,
             matched_skills=matched,
             missing_skills=missing,
-            provider=settings.AI_PROVIDER,
-            model=body.get("model") or _effective_model(),
+            provider=str(served_provider),
+            model=served_model,
             prompt_tokens=prompt_tokens,
             completion_tokens=completion_tokens,
             latency_seconds=latency,
         )
-    except AIUnavailableError:
+    except AIUnavailableError as exc:
         if (settings.AI_FALLBACK_MODE or "template").strip().lower() == "none":
+            await _log_usage(
+                "resume_generate",
+                model=None,
+                prompt_tokens=0,
+                completion_tokens=0,
+                latency=time.monotonic() - started,
+                cost_usd=0.0,
+                input_text=input_text,
+                output_text="",
+                user_id=user_id,
+                status="error",
+                error=str(exc),
+            )
             raise
         latency = time.monotonic() - started
         matched, missing = _skill_diff(profile, job_description)
@@ -510,6 +867,8 @@ async def optimize_resume(
             input_text=input_text,
             output_text=json.dumps(template["optimized_sections"], default=str)[:2000],
             user_id=user_id,
+            status="template",
+            error=str(exc),
         )
         return ResumeOptimizeOut(
             optimized_sections=template["optimized_sections"],
@@ -599,8 +958,21 @@ async def generate_cover_letter(
             user_id=user_id,
         )
         return letter
-    except AIUnavailableError:
+    except AIUnavailableError as exc:
         if (settings.AI_FALLBACK_MODE or "template").strip().lower() == "none":
+            await _log_usage(
+                "cover_letter_generate",
+                model=None,
+                prompt_tokens=0,
+                completion_tokens=0,
+                latency=time.monotonic() - started,
+                cost_usd=0.0,
+                input_text=text,
+                output_text="",
+                user_id=user_id,
+                status="error",
+                error=str(exc),
+            )
             raise
         latency = time.monotonic() - started
         letter = _template_cover_letter(job_title, job_description, profile)
@@ -614,6 +986,8 @@ async def generate_cover_letter(
             input_text=text,
             output_text=letter,
             user_id=user_id,
+            status="template",
+            error=str(exc),
         )
         return letter
 
@@ -652,8 +1026,21 @@ async def generate_screening_answers(
             user_id=user_id,
         )
         return _split_answers(raw, len(questions))
-    except AIUnavailableError:
+    except AIUnavailableError as exc:
         if (settings.AI_FALLBACK_MODE or "template").strip().lower() == "none":
+            await _log_usage(
+                "screening_answers",
+                model=None,
+                prompt_tokens=0,
+                completion_tokens=0,
+                latency=time.monotonic() - started,
+                cost_usd=0.0,
+                input_text=text,
+                output_text="",
+                user_id=user_id,
+                status="error",
+                error=str(exc),
+            )
             raise
         latency = time.monotonic() - started
         answers = _template_screening_answers(job_title, profile, questions)
@@ -667,6 +1054,8 @@ async def generate_screening_answers(
             input_text=text,
             output_text=str(answers),
             user_id=user_id,
+            status="template",
+            error=str(exc),
         )
         return answers
 
@@ -711,17 +1100,44 @@ async def explain_match(
             user_id=user_id,
         )
         return explanation
-    except AIUnavailableError:
+    except AIUnavailableError as exc:
         if (settings.AI_FALLBACK_MODE or "template").strip().lower() == "none":
+            await _log_usage(
+                "job_match",
+                model=None,
+                prompt_tokens=0,
+                completion_tokens=0,
+                latency=time.monotonic() - started,
+                cost_usd=0.0,
+                input_text=text,
+                output_text="",
+                user_id=user_id,
+                status="error",
+                error=str(exc),
+            )
             raise
         reasons = match_breakdown.get("reasons") or []
         details = match_breakdown.get("missing") or []
         bullet = "\n".join(f"• {r}" for r in reasons[:5])
-        return (
+        fallback_text = (
             f"Score {match_breakdown.get('score', 0.0):.0%}. "
             f"Strengths: {bullet}\n"
             f"Gaps: {', '.join(details[:3]) if details else 'none'}."
         )
+        await _log_usage(
+            "job_match",
+            model=None,
+            prompt_tokens=0,
+            completion_tokens=0,
+            latency=time.monotonic() - started,
+            cost_usd=0.0,
+            input_text=text,
+            output_text=fallback_text,
+            user_id=user_id,
+            status="template",
+            error=str(exc),
+        )
+        return fallback_text
 
 
 # ---------------------------------------------------------------------------
@@ -1067,26 +1483,56 @@ async def _log_usage(
     input_text: str,
     output_text: str,
     user_id: Optional[int] = None,
+    status: str = "ok",
+    error: Optional[str] = None,
 ) -> None:
-    """Persist an AI usage record. Never let metering crash an AI call."""
+    """Persist an AI usage record. Never let metering crash an AI call.
+
+    ``status`` is "ok" | "fallback" | "template" | "error"; ``error`` is a short
+    bounded reason (never credentials or prompt content).
+    """
     if user_id is None:
         return
+    served = served_by() or {}
+    provider_name = served.get("provider_name") or _report_provider()
+    served_model = served.get("model")
+    # A successful call answered by the user-configured fallback is worth flagging.
+    resolved_status = (status or "ok").strip().lower()
+    if resolved_status == "ok" and served.get("used_fallback"):
+        resolved_status = "fallback"
+    resolved_model = model or served_model
+    if not resolved_model and resolved_status in {"ok", "fallback"}:
+        resolved_model = _effective_model(None)
+    log = AIUsageLog(
+        user_id=user_id,
+        usage_type=usage_type,
+        provider=str(provider_name)[:64],
+        model=str(resolved_model)[:128] if resolved_model else None,
+        prompt_tokens=prompt_tokens,
+        completion_tokens=completion_tokens,
+        total_tokens=prompt_tokens + completion_tokens,
+        latency_seconds=latency,
+        cost_usd=cost_usd,
+        input_text=input_text[:2000] if settings.AI_LOG_CONTENT else "",
+        output_text=output_text[:2000] if settings.AI_LOG_CONTENT else "",
+        status=resolved_status[:32],
+        error=str(error)[:500] if error else None,
+    )
+
+    # Prefer the request's own session so the row lands in the same transaction
+    # (and is visible to the caller/test that just made the request).
+    request_session = ai_config.request_db()
+    if request_session is not None:
+        try:
+            request_session.add(log)
+            request_session.flush()
+            return
+        except Exception:  # noqa: BLE001 - fall back to a dedicated session
+            logger.warning("Failed to persist AI usage log via request session")
+
     session = None
     try:
         session = db_session.SessionLocal()
-        log = AIUsageLog(
-            user_id=user_id,
-            usage_type=usage_type,
-            provider=settings.AI_PROVIDER,
-            model=model or _MODEL,
-            prompt_tokens=prompt_tokens,
-            completion_tokens=completion_tokens,
-            total_tokens=prompt_tokens + completion_tokens,
-            latency_seconds=latency,
-            cost_usd=cost_usd,
-            input_text=input_text[:2000] if settings.AI_LOG_CONTENT else "",
-            output_text=output_text[:2000] if settings.AI_LOG_CONTENT else "",
-        )
         session.add(log)
         session.commit()
     except Exception:  # noqa: BLE001 - metering must never break generation
@@ -1160,11 +1606,23 @@ async def analyze_job_description(
                     "required_skills": required_skills,
                     "matched_skills": matched,
                     "missing_skills": missing,
-                    "provider": settings.AI_PROVIDER,
-                    "model": body.get("model") or _effective_model(),
+                    "provider": str((served_by() or {}).get("provider_name") or _report_provider()),
+                    "model": body.get("model") or (served_by() or {}).get("model") or _effective_model(),
                 }
-        except AIUnavailableError:
-            pass
+        except AIUnavailableError as exc:
+            await _log_usage(
+                "job_analysis",
+                model=None,
+                prompt_tokens=0,
+                completion_tokens=0,
+                latency=time.monotonic() - t0,
+                cost_usd=None,
+                input_text=job_title,
+                output_text="",
+                user_id=user_id,
+                status="template",
+                error=str(exc),
+            )
 
     return {
         "analysis": (
@@ -1234,11 +1692,23 @@ async def generate_interview_prep(
                 return {
                     "prep_guide": text,
                     "focus_skills": req[:10],
-                    "provider": settings.AI_PROVIDER,
-                    "model": body.get("model") or _effective_model(),
+                    "provider": str((served_by() or {}).get("provider_name") or _report_provider()),
+                    "model": body.get("model") or (served_by() or {}).get("model") or _effective_model(),
                 }
-        except AIUnavailableError:
-            pass
+        except AIUnavailableError as exc:
+            await _log_usage(
+                "interview_prep",
+                model=None,
+                prompt_tokens=0,
+                completion_tokens=0,
+                latency=time.monotonic() - t0,
+                cost_usd=None,
+                input_text=job_title,
+                output_text="",
+                user_id=user_id,
+                status="template",
+                error=str(exc),
+            )
 
     questions = [
         f"Walk through a project where you applied {skill}."
@@ -1298,11 +1768,23 @@ async def career_assistant_reply(
             if text:
                 return {
                     "reply": text,
-                    "provider": settings.AI_PROVIDER,
-                    "model": body.get("model") or _effective_model(),
+                    "provider": str((served_by() or {}).get("provider_name") or _report_provider()),
+                    "model": body.get("model") or (served_by() or {}).get("model") or _effective_model(),
                 }
-        except AIUnavailableError:
-            pass
+        except AIUnavailableError as exc:
+            await _log_usage(
+                "career_assistant",
+                model=None,
+                prompt_tokens=0,
+                completion_tokens=0,
+                latency=time.monotonic() - t0,
+                cost_usd=None,
+                input_text=message[:500],
+                output_text="",
+                user_id=user_id,
+                status="template",
+                error=str(exc),
+            )
 
     return {
         "reply": (

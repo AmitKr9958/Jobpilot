@@ -1,0 +1,2 @@
+6fcb7b8c3058bcb25b6e23ae15b8ec6986a8cd05688b031ae867fc5eb503b29a  jobpilot-pro-3.5.0-source.zip
+9aa66b22026c00347a84f70406b3829a5a8a7c443356919d0316b2a1085c7e65  jobpilot-pro-3.5.0-chrome-extension.zip

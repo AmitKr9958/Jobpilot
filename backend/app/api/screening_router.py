@@ -27,9 +27,8 @@ def list_screening_questions(job_id: int, current: dict = Depends(dependency.get
 @router.post("/{job_id}/draft-answers", response_model=list)
 async def draft_screening_answers(job_id: int, payload: schemas.ScreeningAnswersGenerateIn, current: dict = Depends(dependency.get_current_user), db: Session = Depends(get_db)):
     """Draft AI answers to screening questions."""
-    from ..services import ai_providers
+    from ..services import ai_config, ai_providers
 
-    ai_providers.enforce_hosted_consent(payload.hosted_consent)
     job = services.job_get_by_id(db, job_id)
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
@@ -49,7 +48,11 @@ async def draft_screening_answers(job_id: int, payload: schemas.ScreeningAnswers
             "skills": [s.name for s in skills if getattr(s, "name", None)],
             "experience": [f"{e.designation} at {e.company}" for e in exps[:5]],
         }
+    # Resolve the user's routed provider *before* the consent gate, so the gate
+    # judges the endpoint that will actually receive the data (not the env one).
+    ai_config.activate_target(current["user"].id, "screening_answers", db=db)
     try:
+        ai_providers.enforce_hosted_consent(payload.hosted_consent)
         answers = await services.ai.generate_screening_answers(
             job_title=job.title,
             job_description=job.job_description or "",
@@ -57,9 +60,22 @@ async def draft_screening_answers(job_id: int, payload: schemas.ScreeningAnswers
             questions=payload.questions,
             user_id=current["user"].id,
         )
+    except HTTPException:
+        raise
+    except services.ai.AIUnavailableError as exc:
+        logger.warning("AI screening answers unavailable (%s)", type(exc).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "The selected AI provider could not be reached. "
+                "Check AI Settings and use Test Connection."
+            ),
+        ) from None
     except Exception as exc:  # pragma: no cover - defensive
         logger.warning("AI screening answers failed (%s)", type(exc).__name__)
         raise HTTPException(status_code=502, detail="Screening answers generation failed") from None
+    finally:
+        ai_config.reset_target()
     return answers
 
 

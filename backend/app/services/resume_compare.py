@@ -127,7 +127,68 @@ def _facts(section: str, lines: list[str]) -> set[str]:
 def compare_resumes(db: Session, user_id: int, resume_a: int, resume_b: int) -> dict[str, Any]:
     left = _owned_sections(db, user_id, resume_a)
     right = _owned_sections(db, user_id, resume_b)
+    return compare_section_maps(left, right, resume_a=resume_a, resume_b=resume_b)
 
+
+_SECTION_ALIASES = {
+    "technical_skills": "skills",
+    "tech_skills": "skills",
+    "core_skills": "skills",
+    "work_experience": "experience",
+    "employment": "experience",
+    "employment_history": "experience",
+}
+
+
+def version_sections(version: Any) -> dict[str, list[str]]:
+    """Flatten a stored tailored ``ResumeVersion`` into comparable sections.
+
+    A version stores the AI/deterministic output as JSON (``content_json``) or
+    plain text (``content``). Section keys are normalised onto the same names the
+    master résumé uses so the diff is apples-to-apples.
+    """
+    raw = getattr(version, "content_json", None) or getattr(version, "content", None)
+    parsed: Any = raw
+    if isinstance(raw, str):
+        try:
+            parsed = json.loads(raw)
+        except (TypeError, ValueError):
+            parsed = raw
+    sections: dict[str, list[str]] = {}
+    if isinstance(parsed, dict):
+        for key, value in parsed.items():
+            name = _SECTION_ALIASES.get(str(key).strip().lower(), str(key).strip().lower())
+            lines = _flatten(value)
+            if lines:
+                sections[name] = sections.get(name, []) + lines
+    else:
+        lines = _flatten(parsed)
+        if lines:
+            sections["summary"] = lines
+    return sections
+
+
+def compare_resume_to_version(
+    db: Session, user_id: int, resume_id: int, version: Any
+) -> dict[str, Any]:
+    """Compare the master résumé against one of its generated tailored versions."""
+    left = _owned_sections(db, user_id, resume_id)
+    right = version_sections(version)
+    result = compare_section_maps(left, right, resume_a=resume_id, resume_b=resume_id)
+    result["version_id"] = getattr(version, "id", None)
+    result["version_name"] = getattr(version, "version_name", None)
+    result["compared_to"] = "tailored_version"
+    result["generated_from_job_id"] = getattr(version, "generated_from_job_id", None)
+    return result
+
+
+def compare_section_maps(
+    left: dict[str, list[str]],
+    right: dict[str, list[str]],
+    *,
+    resume_a: int,
+    resume_b: int,
+) -> dict[str, Any]:
     diffs: list[SectionDiff] = []
     for section in sorted(set(left) | set(right)):
         diff = _diff_lines(left.get(section, []), right.get(section, []))

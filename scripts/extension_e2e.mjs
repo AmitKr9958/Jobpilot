@@ -1,5 +1,5 @@
-/**
- * JobPilot Pro — Chrome extension end-to-end verification.
+﻿/**
+ * JobPilot Pro â€” Chrome extension end-to-end verification.
  *
  * Loads the *real built extension* into Google Chrome (via CDP
  * Extensions.loadUnpacked), authenticates it against the local backend,
@@ -17,7 +17,7 @@ import { spawn, execSync } from "node:child_process";
 
 const REPO = path.resolve(process.cwd());
 const CHROME = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
-const API = "http://127.0.0.1:8000";
+const API = process.env.JOBPILOT_API_URL || "http://127.0.0.1:8000";
 const SITE = "http://127.0.0.1:8099";
 const EXT_DIST = path.join(REPO, "apps", "extension", "dist");
 const RUN = process.env.E2E_RUN || "1";
@@ -110,7 +110,7 @@ async function main() {
   const password = "ExtE2e!2026x";
   const fullName = "Aarav Sharma";
 
-  // ── Test account + profile + resume + application (real backend) ──────────
+  // â”€â”€ Test account + profile + resume + application (real backend) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const reg = await fetch(`${API}/api/v1/auth/register`, {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password, full_name: fullName }),
@@ -171,7 +171,7 @@ async function main() {
   }
   check("backend_application_record_created", Boolean(appId), `app_id=${appId}`);
 
-  // ── Boot Chrome + load the built extension ────────────────────────────────
+  // â”€â”€ Boot Chrome + load the built extension â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   let env = await boot(PROFILE);
   check("extension_loaded", Boolean(env.extensionId), `id=${env.extensionId} chrome=${env.chromeVersion}`);
 
@@ -211,7 +211,7 @@ async function main() {
     JSON.stringify(storedProfile?.profile || {}).slice(0, 200),
   );
 
-  // ── Detection on the mock job page ───────────────────────────────────────
+  // â”€â”€ Detection on the mock job page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const jobPage = await env.context.newPage();
   watch(jobPage, "job-page");
   await jobPage.goto(`${SITE}/job.html`, { waitUntil: "domcontentloaded" });
@@ -240,7 +240,7 @@ async function main() {
     await jobPage.screenshot({ path: path.join(ART, "job-page.png") }).catch(() => {});
   }
 
-  // ── Explainable deterministic match (no AI required) ─────────────────────
+  // â”€â”€ Explainable deterministic match (no AI required) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const match = await send({ type: "MATCH_SCORE", job: detected || { title: "Senior Power BI Developer", description: "Power BI DAX SQL Fabric" } });
   const mr = match?.data || match;
   check(
@@ -259,7 +259,7 @@ async function main() {
     `matchingSkills=${JSON.stringify((mr?.matchingSkills || []).slice(0, 6))}`,
   );
 
-  // ── Autofill on the mock application form ─────────────────────────────────
+  // â”€â”€ Autofill on the mock application form â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const applyPage = await env.context.newPage();
   watch(applyPage, "apply-page");
   await applyPage.goto(`${SITE}/apply.html`, { waitUntil: "domcontentloaded" });
@@ -291,7 +291,7 @@ async function main() {
   check("no_automatic_submission", values.submitCount === 0 && values.submitted === false, `submitCount=${values.submitCount}`);
   await applyPage.screenshot({ path: path.join(ART, "apply-filled.png"), fullPage: true }).catch(() => {});
 
-  // ── Explicit authorization path never submits by itself ───────────────────
+  // â”€â”€ Explicit authorization path never submits by itself â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const denied = await send({ type: "JOBPILOT_WORKFLOW_AUTHORIZE_SUBMIT", authorized: false });
   check("submit_authorization_denied_without_approval", denied?.success === false || denied?.authorized === false, JSON.stringify(denied).slice(0, 200));
   const authorized = await send({ type: "JOBPILOT_WORKFLOW_AUTHORIZE_SUBMIT", authorized: true });
@@ -302,7 +302,7 @@ async function main() {
     `authorized=${authorized?.success} submitCount=${afterAuth.submitCount}`,
   );
 
-  // ── Popup renders without runtime errors ─────────────────────────────────
+  // â”€â”€ Popup renders without runtime errors â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const popup = await env.context.newPage();
   watch(popup, "popup");
   await popup.goto(`chrome-extension://${env.extensionId}/popup.html`, { waitUntil: "domcontentloaded" });
@@ -313,7 +313,7 @@ async function main() {
 
   check("no_extension_page_errors", pageErrors.length === 0, pageErrors.slice(0, 2).join(" | "));
 
-  // ── Persistence across a full Chrome restart ─────────────────────────────
+  // â”€â”€ Persistence across a full Chrome restart â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const jobsBeforeRestart = jobList.length;
   await env.browser.close().catch(() => {});
   await killChrome(env.child);
@@ -330,7 +330,7 @@ async function main() {
   await env.browser.close().catch(() => {});
   await killChrome(env.child);
 
-  // ── Summary ──────────────────────────────────────────────────────────────
+  // â”€â”€ Summary â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const passed = results.filter((r) => r.status === "PASS").length;
   const failed = results.filter((r) => r.status === "FAIL").length;
   const summary = {
@@ -352,3 +352,4 @@ main().catch(async (err) => {
   fs.writeFileSync(path.join(REPO, "tmp", "extension-e2e", "fatal.json"), JSON.stringify({ error: String(err?.stack || err), results }, null, 2));
   process.exit(2);
 });
+

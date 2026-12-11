@@ -26,6 +26,8 @@ from .api import (
     saved_jobs_router, screening_router, search_history_router, subscription_router,
     tasks_router, users_router,
 )
+from .api.ai_config_router import router as ai_config_router
+from .services.ai_config import ProviderValidationError
 
 # --------------------------------------------------------------------------- #
 # Logging
@@ -196,6 +198,7 @@ app.include_router(audit_router, prefix="/api/v1/audit", tags=["Admin"])
 app.include_router(analytics_router, prefix="/api/v1/analytics", tags=["Analytics"])
 app.include_router(ai_usage_router, prefix="/api/v1/ai-usage", tags=["AI"])
 app.include_router(ai_proxy_router, prefix="/api/v1/ai", tags=["AI Proxy"])
+app.include_router(ai_config_router, prefix="/api/v1/ai/config", tags=["AI Providers"])
 app.include_router(search_history_router, prefix="/api/v1/search-history", tags=["Search"])
 app.include_router(tasks_router, prefix="/api/v1/tasks", tags=["Tasks"])
 
@@ -203,6 +206,20 @@ app.include_router(tasks_router, prefix="/api/v1/tasks", tags=["Tasks"])
 @app.exception_handler(security.PolicyViolation)
 async def policy_handler(request, exc):
     return JSONResponse(status_code=403, content={"detail": str(exc), "code": "policy_violation"})
+
+
+@app.exception_handler(ProviderValidationError)
+async def provider_config_error_handler(request, exc: ProviderValidationError):
+    """AI-provider configuration problems are user errors, not server faults.
+
+    Without this handler they fell through to the generic 500 handler, e.g. after
+    a user deleted or disabled their last provider: the UI showed an opaque
+    "Internal server error" instead of telling them to fix AI Settings.
+    """
+    return JSONResponse(
+        status_code=409,
+        content={"detail": str(exc), "code": "ai_provider_configuration"},
+    )
 
 
 @app.exception_handler(Exception)

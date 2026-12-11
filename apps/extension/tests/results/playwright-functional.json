@@ -11,7 +11,7 @@
       "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
       "action": "Read CDP log for SW startup; open popup; query chrome.runtime.getManifest()",
       "expected": "MV3 manifest, extension id present, SW logged startup",
-      "actual": "id=feglofhbklohjbijgknnjplmefndeapk, swLog=false, swLive=true, MV=3",
+      "actual": "id=feglofhbklohjbijgknnjplmefndeapk, swLog=true, swLive=true, MV=3",
       "status": "PASS",
       "evidence": "manifest name=AI JobPilot Pro"
     },

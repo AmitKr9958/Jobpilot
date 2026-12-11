@@ -37,7 +37,7 @@ interface Session {
 }
 
 function MockContent() {
-  const [jobTitle, setJobTitle] = useState("Senior Power BI Developer");
+  const [jobTitle, setJobTitle] = useState("");
   const [jobDescription, setJobDescription] = useState("");
   const [difficulty, setDifficulty] = useState("medium");
   const [interviewType, setInterviewType] = useState("mixed");
@@ -130,7 +130,7 @@ function MockContent() {
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             <label className="block">
               <span className="mb-1 block text-sm font-medium text-slate-700">Target role</span>
-              <input value={jobTitle} onChange={(event) => setJobTitle(event.target.value)} className={inputClass} />
+              <input value={jobTitle} placeholder="e.g. Senior Power BI Developer" onChange={(event) => setJobTitle(event.target.value)} className={inputClass} />
             </label>
             <label className="block">
               <span className="mb-1 block text-sm font-medium text-slate-700">Difficulty</span>

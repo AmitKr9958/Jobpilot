@@ -29,3 +29,34 @@
    - Chrome MV3 universal autofill and multi-step form detection are verified against synthetic DOM fixtures (`unit.mjs` `9/9`, `unit-universal-engine.mjs` `6/6`, `run-chrome-cdp.mjs` `19/20`) rather than live third-party vendor portals with anti-bot protections. `<all_urls>` host permission is required solely to detect arbitrary career pages; form submission always requires manual user action.
 8. **Preserved Local Untracked Artifacts & Docker Compose:**
    - Pre-existing untracked helper files (`scripts/qa_*`, `scripts/route_diff.py`, `tmp/*`) remain preserved untouched outside Git. `infra/docker-compose.yml` was not rebuilt in this release cycle (focus was direct PostgreSQL 17, Vercel preview, and Render staging targets).
+
+---
+
+## 3.5.0 additions (2026-12-11)
+
+7. **SSRF: DNS-rebinding window (Low).** Custom Base URLs are validated with
+   literal-IP, IPv4-mapped-IPv6, numeric/hex/octal and DNS-resolution checks, but a
+   hostile DNS server could return a different (private) address at connect time.
+   Mitigations: the attacker must be an authenticated user configuring their own
+   provider, redirects are not followed, probe endpoints are rate-limited, and
+   response echo is bounded. A connect-time IP pin is the future hardening.
+8. **Padded-base64 encryption keys.** `RESUME_ENCRYPTION_KEY` / `OAUTH_ENCRYPTION_KEY`
+   use a `kid=key` format and split on the first `=`. A standard padded base64 key
+   (ending in `=`) is rejected at startup with a clear `EncryptionConfigError`;
+   use the documented unpadded base64/base64url form.
+9. **AI usage content logging is opt-in.** Prompt/response text is stored only when
+   `AI_LOG_CONTENT=true` (default false). If enabled, that table contains user
+   content and must be protected like résumé data.
+10. **Template fallback.** With `AI_FALLBACK_MODE=template` (default) a failed
+    provider yields a clearly labelled deterministic draft (`provider: "template"`)
+    rather than an error. Set `AI_FALLBACK_MODE=none` to turn failures into errors.
+11. **Profile sub-records are add/delete, not edit-in-place.** The API exposes only
+    `POST`/`DELETE` for work experience, education and certifications, so the UI
+    offers delete + re-add. No fake update path was added.
+12. **Scanned PDFs are not OCR'd.** Image-only résumés produce an empty extraction
+    (never invented text). No paid OCR service is used.
+13. **`mock_interview` is routable but not AI-backed.** The mock-interview page uses
+    a deterministic rubric; its routing row currently has no effect.
+14. **No live job-board aggregation or real-ATS verification.** Jobs come from the
+    local registry/imports; the Chrome extension was verified against synthetic
+    fixtures only, and no real ATS compatibility is claimed.

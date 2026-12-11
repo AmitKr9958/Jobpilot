@@ -111,8 +111,16 @@ def parse_resume_bytes(data: bytes, file_type: str) -> dict:
     else:
         raise ValueError(f"Unsupported resume file type: {ext}")
 
-    parsed = _extract_sections(text)
-    parsed["extraction_method"] = "heuristic"
+    try:
+        from .resume_parser_v2 import parse_resume_text
+
+        parsed = parse_resume_text(text)
+        parsed["extraction_method"] = "heuristic_v2"
+    except Exception:
+        # Do not silently degrade to the legacy string-list shape: it crashes
+        # GET /sections. Let the caller surface the parse failure (the upload
+        # route maps it to a 422) instead of persisting unusable sections.
+        raise
     parsed["raw_word_count"] = len(re.findall(r"\S+", text))
     return parsed
 
@@ -129,26 +137,64 @@ def parse_resume(file_path: str, file_type: str) -> dict:
 _HEADING_ALIASES = {
     "summary": {"summary", "professional summary", "executive summary", "about", "about me", "profile", "career summary", "objective"},
     "skills": {"skills", "technical skills", "core skills", "key skills", "core competencies", "competencies", "technologies", "tech stack", "proficient in", "tools"},
-    "experience": {"experience", "work experience", "professional experience", "employment", "employment history", "career history", "jobs"},
-    "education": {"education", "education and qualifications", "academic", "academic background", "qualifications", "degree"},
-    "certifications": {"certifications", "certificates", "licenses", "licenses and certifications", "credentials"},
-    "projects": {"projects", "key projects", "selected projects"},
+    "experience": {"experience", "work experience", "professional experience", "employment", "employment history", "career history", "jobs", "work history", "professional background", "relevant experience"},
+    "education": {"education", "education and qualifications", "academic", "academic background", "qualifications", "degree", "academic credentials", "educational background"},
+    "certifications": {"certifications", "certificates", "licenses", "licenses and certifications", "credentials", "certification", "professional certifications"},
+    "projects": {"projects", "key projects", "selected projects", "personal projects", "academic projects"},
+    "awards": {"awards", "honors", "honours", "achievements", "awards and honors", "awards and honours", "recognitions", "accomplishments"},
+    "languages": {"languages", "language", "languages known", "language proficiency"},
+    "publications": {"publications", "papers", "research", "research publications", "articles", "presentations"},
 }
 
 
+def _normalize_heading(text: str) -> str:
+    """Lowercase, drop parentheticals and punctuation, keep word structure."""
+    norm = (text or "").strip().lower()
+    norm = re.sub(r"\([^)]*\)", " ", norm)
+    norm = re.sub(r"[^a-z0-9&/,+| ]+", " ", norm)
+    return re.sub(r"\s+", " ", norm).strip()
+
+
 def _match_heading(raw_line: str) -> Tuple[Optional[str], str]:
-    """Return (section_name, inline_remainder) when raw_line is a known heading."""
+    """Return (section_name, inline_remainder) when raw_line is a known heading.
+
+    Headings that carry a parenthetical or additional sections are tolerated
+    (``EXPERIENCE & PROJECTS``, ``WORK EXPERIENCE (DETAILS)``,
+    ``EMPLOYMENT / PROJECTS``) without merging unrelated sections: each
+    ``&`` / ``/`` / ``and`` separated segment must itself be a known alias, and
+    the first recognised segment wins.
+    """
     cleaned = re.sub(r"^[#*\-\s]+", "", raw_line).strip()
+    inline = ""
     if ":" in cleaned:
         left, right = cleaned.split(":", 1)
-        left_norm = left.strip().lower()
-        for sec, aliases in _HEADING_ALIASES.items():
-            if left_norm in aliases:
-                return sec, right.strip()
-    norm = cleaned.rstrip(":").strip().lower()
+        heading, inline = left.strip(), right.strip()
+    else:
+        heading = cleaned
+    norm = _normalize_heading(heading)
+    if not norm:
+        return None, ""
     for sec, aliases in _HEADING_ALIASES.items():
         if norm in aliases:
-            return sec, ""
+            return sec, inline
+    segments = [
+        seg.strip()
+        for seg in re.split(r"\s*(?:[&/,+|]|\band\b|\bor\b)\s*", norm)
+        if seg.strip()
+    ]
+    if len(segments) > 1:
+        for segment in segments:
+            for sec, aliases in _HEADING_ALIASES.items():
+                if segment in aliases:
+                    return sec, inline
+    # Trailing qualifier words: "WORK EXPERIENCE DETAILS".
+    words = norm.split()
+    for drop in ("details", "detail", "overview", "section", "information", "info"):
+        trimmed = " ".join(word for word in words if word != drop)
+        if trimmed and trimmed != norm:
+            for sec, aliases in _HEADING_ALIASES.items():
+                if trimmed in aliases:
+                    return sec, inline
     return None, ""
 
 
@@ -253,9 +299,20 @@ def _extract_sections(text: str) -> dict:
     if skill_buf:
         sections["skills"] = _split_skills("\n".join(skill_buf))
     if exp_buf:
-        sections["experience"] = [" ".join(exp_buf)]
-    if edu_buf:
-        sections["education"] = [" ".join(edu_buf)]
+        # Always persist structured dicts; the legacy single joined string
+        # shape breaks GET /sections' total-experience calculation.
+        try:
+            from .resume_parser_v2 import parse_education, parse_employment
+
+            sections["experience"] = parse_employment(exp_buf)["experience"]
+            sections["education"] = parse_education(edu_buf) if edu_buf else []
+        except Exception:
+            sections["experience"] = []
+            sections["education"] = []
+    elif edu_buf:
+        from .resume_parser_v2 import parse_education
+
+        sections["education"] = parse_education(edu_buf)
     if cert_buf:
         sections["certifications"] = [" ".join(cert_buf)]
 
