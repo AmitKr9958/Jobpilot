@@ -41,7 +41,27 @@ from typing import Any, Dict, Optional
 
 ROOT = Path(__file__).resolve().parents[1]
 API = os.environ.get("JOBPILOT_API", "http://127.0.0.1:8000").rstrip("/")
-TOKEN = os.environ.get("JOBPILOT_TOKEN", "")
+
+
+def _resolve_token() -> str:
+    """JWT from the environment, else from a file the user can refresh in place.
+
+    Keeping the token in a file (not in a client config) means a short-lived JWT
+    never gets copied into harness config or conversation text.
+    """
+    token = os.environ.get("JOBPILOT_TOKEN", "").strip()
+    if token:
+        return token
+    path = os.environ.get("JOBPILOT_TOKEN_FILE", "").strip()
+    if path:
+        try:
+            return Path(path).read_text(encoding="utf-8").strip()
+        except OSError:
+            return ""
+    return ""
+
+
+TOKEN = _resolve_token()
 PROTOCOL_VERSION = "2025-06-18"
 
 LINKS_PATH = ROOT / "backend" / "app" / "services" / "links.py"
@@ -63,8 +83,9 @@ def http_json(method: str, path: str, payload: Optional[Dict[str, Any]] = None) 
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     request = urllib.request.Request(f"{API}{path}", data=data, method=method)
     request.add_header("Content-Type", "application/json")
-    if TOKEN:
-        request.add_header("Authorization", f"Bearer {TOKEN}")
+    token = _resolve_token()
+    if token:
+        request.add_header("Authorization", f"Bearer {token}")
     try:
         with urllib.request.urlopen(request, timeout=45) as response:
             return json.loads(response.read().decode("utf-8") or "{}")
@@ -183,8 +204,9 @@ def _tool_parse_resume(arguments: Dict[str, Any]) -> Any:
     body, content_type = _multipart("file", path.name, path.read_bytes(), "application/pdf")
     request = urllib.request.Request(f"{API}/api/v1/resumes/upload", data=body, method="POST")
     request.add_header("Content-Type", content_type)
-    if TOKEN:
-        request.add_header("Authorization", f"Bearer {TOKEN}")
+    token = _resolve_token()
+    if token:
+        request.add_header("Authorization", f"Bearer {token}")
     try:
         with urllib.request.urlopen(request, timeout=120) as response:
             return json.loads(response.read().decode("utf-8") or "{}")

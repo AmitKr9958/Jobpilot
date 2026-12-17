@@ -212,3 +212,15 @@ def test_tailor_resume_composes_sections_and_job_description():
     assert payload["job_title"] == "BI Lead"
     assert payload["job_description"] == "Power BI and Fabric"
     assert payload["master_sections"] == {"summary": "x"}
+
+
+def test_token_can_come_from_a_refreshable_file(tmp_path, monkeypatch):
+    module = _load_server_module()
+    monkeypatch.delenv("JOBPILOT_TOKEN", raising=False)
+    token_file = tmp_path / "mcp-token.txt"
+    token_file.write_text("  jwt-from-file  \n", encoding="utf-8")
+    monkeypatch.setenv("JOBPILOT_TOKEN_FILE", str(token_file))
+    assert module._resolve_token() == "jwt-from-file"
+
+    monkeypatch.setenv("JOBPILOT_TOKEN", "explicit-wins")
+    assert module._resolve_token() == "explicit-wins"

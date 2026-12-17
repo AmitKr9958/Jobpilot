@@ -162,6 +162,35 @@ authenticated backend. Request shapes are pinned separately by unit tests (only 
 sent, `save_job` posts `{job_id, notes}`, `tailor_resume` composes sections + job description before
 the optimize call).
 
+### Connected to DeepSeek Harness (2026-12-17)
+
+Installed as a config-only bundle (`C:\JobPilotPro\dsh-mcp-jobpilot`, patch inserting
+`@deepseek-ai/dsh-mcp-client` with `transport: stdio`). The running session then listed it:
+
+```
+MCP resource servers: ["jobpilot", "simplify"]
+```
+
+The token is read per request from `JOBPILOT_TOKEN_FILE` (`jobpilot-pro\tmp\mcp-token.txt`), so a
+short-lived JWT never has to live in harness config and can be refreshed by rewriting one file.
+`JOBPILOT_TOKEN` in the environment still wins when set.
+
+### A real application page opened (Chrome leg)
+
+Started the backend on SQLite and the Node browser service on 8791, queued one public Ashby posting,
+and called the same `open` path `open_next` uses:
+
+```
+queue:  {'parsed': 1, 'by_portal': {'ashby': 1}, 'created': 1}
+item:   1 direct awaiting_input
+opened: {'status': 'ready', 'title': 'Data Architect @ Techtorch',
+         'captcha': False, 'login': False, 'fields': 0}
+```
+
+Headless Chromium reached the real page, read its title, and found no CAPTCHA or login wall. `fields:
+0` is expected on this posting: Ashby renders the form after an Apply step, so the first analysis sees
+the posting shell. Nothing was filled or submitted.
+
 ## Deliberate gaps
 
 - No auto-submit through MCP. Submission stays behind the existing validated endpoint.
