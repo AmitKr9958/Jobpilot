@@ -415,6 +415,16 @@ def test_worker_submits_once_and_records_confirmation(client, test_db, fake_scre
 
     session = test_db()
     try:
+        # This test exercises the autonomous submit path, so it must opt in
+        # explicitly now that the safety default is auto_submit=False.
+        settings_row = (
+            session.query(models.AgentSettings).filter_by(user_id=user_id).first()
+        )
+        if settings_row is None:
+            settings_row = models.AgentSettings(user_id=user_id)
+            session.add(settings_row)
+        settings_row.auto_submit = True
+        session.commit()
         result = worker.run_once(session, user_id, browser=browser)
         assert result["processed"] == 1, result
         job = session.get(models.AgentJob, job_id)
@@ -686,3 +696,15 @@ def test_agent_job_api_and_retry(client):
     retried = client.post(f"/api/v1/agent/jobs/{job['id']}/retry", headers=headers)
     assert retried.status_code == 200
     assert len(client.get("/api/v1/agent/jobs", headers=headers).json()["items"]) == 1
+
+def test_new_agent_settings_default_to_manual_submit(client):
+    """Safety guard: a fresh settings row must not authorize automatic submission.
+
+    The 4.0 model defaulted auto_submit to True, which let the worker call
+    browser.submit(authorized=True). The product promise is human-confirmed
+    submission; this test pins the default.
+    """
+    headers = _auth(client, "auto-submit-default@example.com")
+    resp = client.get("/api/v1/agent/settings", headers=headers)
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["auto_submit"] is False

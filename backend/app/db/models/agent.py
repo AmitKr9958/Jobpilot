@@ -51,7 +51,12 @@ class AgentSettings(Base):
     sheets_last_error = Column(String(1000), nullable=True)
 
     # Execution policy
-    auto_submit = Column(Boolean, nullable=False, default=True)
+    # Safety default: nothing is submitted without an explicit opt-in. The 4.0
+    # model shipped with default=True, which contradicted the product promise
+    # ("Nothing is submitted automatically") and the worker's authorized=True
+    # submit path. Verified in the 2026-12-18 validation run; see
+    # docs/VALIDATION_REPORT_2026-12-18.md.
+    auto_submit = Column(Boolean, nullable=False, default=False)
     paused = Column(Boolean, nullable=False, default=False)
     emergency_stop = Column(Boolean, nullable=False, default=False)
     pause_reason = Column(String(500), nullable=True)

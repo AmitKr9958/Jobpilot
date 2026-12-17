@@ -137,6 +137,15 @@ async function openSession(url) {
   const session = { id: newSessionId(), context, page, createdAt: Date.now(), lastUsed: Date.now(), evidenceDir: null };
   try {
     const response = await page.goto(safe, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    // Client-rendered ATS pages (Ashby, Workday) mount their form after the DOM
+    // is ready. Measured on a live Ashby posting 2026-12-18: the page ends with
+    // 10 visible inputs but the first analysis saw 0 because React had not
+    // committed them yet. Wait for controls to attach, then let visibility settle.
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+    await page
+      .waitForSelector('input:not([type="hidden"]), textarea, select', { state: 'attached', timeout: 3000 })
+      .catch(() => {});
+    await page.waitForTimeout(700);
     if (response && response.status() >= 500) {
       // Still analyse: some sites render an error page with a usable body.
     }
