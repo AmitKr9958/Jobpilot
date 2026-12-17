@@ -79,6 +79,32 @@ tools, execute `parse_links` with a duplicated URL list, assert dedupe (`total =
 `{"greenhouse": 1, "workday": 1}`), assert an unknown tool returns JSON-RPC `-32602`, and assert a
 network failure is reported as `isError` rather than crashing the server.
 
+### End-to-end run (performed 2026-12-17)
+
+A throwaway instance of the real backend was started on SQLite (`app.main:app`, port 8011,
+`CREATE_ALL_ON_START=true`), a user registered over HTTP, and the MCP server launched as a separate
+process with `JOBPILOT_API`/`JOBPILOT_TOKEN`. Result:
+
+```
+initialize: {'name': 'jobpilot-pro', 'version': '1.0.0'}
+queue_links: {"parsed": 3, "by_portal": {"greenhouse": 1, "lever": 1, "workday": 1},
+              "created": 3, "updated": 0, "skipped": 0, "errors": []}
+list_queue total: 3
+  - greenhouse        paused_human  https://boards.greenhouse.io/acme/jobs/1?utm_source=x
+  - enterprise_login  paused_human  https://acme.wd1.myworkdayjobs.com/en-US/job/R7
+  - direct            ready         https://jobs.lever.co/globex/abc
+counts: {"total": 3, "by_status": {"paused_human": 2, "ready": 1}, ...}
+```
+
+Two URL forms of the same Greenhouse posting produced **one** item; the portal, not the caller,
+decided the initial state (Greenhouse and Workday start paused for human verification, a direct
+career link starts ready).
+
+Note on vocabulary: `by_portal` in the queue response is the *source* classification
+(greenhouse/lever/workday). The stored `portal_type` uses the execution vocabulary the agent
+already relies on (`direct`, `enterprise_login`, `greenhouse`, …), which is why the queue listing
+shows different names.
+
 ## Deliberate gaps
 
 - No auto-submit through MCP. Submission stays behind the existing validated endpoint.
