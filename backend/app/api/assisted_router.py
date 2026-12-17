@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -42,6 +43,72 @@ def queue(
 ):
     items = assisted.list_items(db, _uid(current), status=status_filter, portal=portal, limit=limit)
     return {"items": [assisted.item_to_dict(item) for item in items], "total": len(items)}
+
+
+@router.post("/tracker/import")
+def tracker_import(
+    payload: schemas.AssistedTrackerImportIn,
+    current: dict = Depends(dependency.get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Import the Phase 5 queue split from the real job-tracker workbook.
+
+    Reads the workbook read-only, selects the 30/22/61/9/11 split by match score,
+    and creates assisted items (idempotent by tracker row). ``dry_run`` reports the
+    plan without writing.
+    """
+    from ..services.agent import tracker_import as ti
+
+    try:
+        path = ti.resolve_tracker_path(payload.path)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from None
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    try:
+        records = ti.read_tracker_workbook(path)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail=f"Tracker workbook not found: {path}") from None
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=422, detail=f"Could not read the tracker workbook: {exc}") from None
+
+    plan = ti.build_queue_plan(records)
+    result = ti.import_plan(db, _uid(current), plan, dry_run=bool(payload.dry_run))
+    if not payload.dry_run:
+        db.commit()
+    return {
+        "source": str(path),
+        "tracker_records": len(records),
+        "tracker_summary": ti.summarize(records),
+        "plan": {bucket: len(rows) for bucket, rows in plan.items()},
+        "reconciliation": ti.reconcile_plan(plan),
+        "import": result,
+    }
+
+
+@router.post("/tracker/reconcile")
+def tracker_reconcile(
+    payload: schemas.AssistedTrackerImportIn,
+    current: dict = Depends(dependency.get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Reconcile the tracker workbook against the local assisted queue/registry."""
+    from ..services.agent import tracker_import as ti
+
+    try:
+        path = ti.resolve_tracker_path(payload.path)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from None
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    try:
+        records = ti.read_tracker_workbook(path)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail=f"Tracker workbook not found: {path}") from None
+    plan = ti.build_queue_plan(records)
+    return ti.reconcile_tracker(db, _uid(current), records, plan)
+
+
 
 
 @router.get("/counts")

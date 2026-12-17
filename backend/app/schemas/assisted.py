@@ -46,3 +46,10 @@ class AssistedActionOut(BaseModel):
     ok: bool = True
     detail: Optional[str] = None
     data: Optional[Dict[str, Any]] = None
+
+
+class AssistedTrackerImportIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    path: str = Field(min_length=3, max_length=1024)
+    dry_run: bool = False

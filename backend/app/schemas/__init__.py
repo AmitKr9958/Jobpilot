@@ -106,4 +106,5 @@ from .assisted import (  # noqa: E402,F401
     AssistedImportRow,
     AssistedPauseIn,
     AssistedSeedFixturesIn,
+    AssistedTrackerImportIn,
 )
