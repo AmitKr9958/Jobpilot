@@ -45,3 +45,14 @@
 - Automated file upload (`input[type="file"]`) only verifies element presence; browsers disallow programmatic local disk attachment without user gesture.
 - Multi-step next/completion scoring (`step-detector.ts`) and `profile-manager.ts` nested schema vs flat `getProfile()` remain split between popup/side_panel legacy flows and v2 command center handlers.
 - Legacy unused test scripts (`tests/integration.mjs`, etc.) still contain old Edge log path strings (`jobpilot-edge-final.log`); active MV3 build and `run-chrome-cdp.mjs` are strictly Google Chrome only.
+
+---
+
+## Re-verification — 2026-12-18 (post-4.0, local)
+
+- `tests/unit.mjs`: **9 / 9 PASS**. The manifest assertion no longer pins `3.1.0`; it now validates semver + major, because the hard-coded version turned every release bump into a false failure.
+- `tests/unit-universal-engine.mjs`: **6 / 6 PASS**.
+- `tests/unit-job-matching.mjs`: **9 / 9 PASS**.
+- `tests/run-chrome-cdp.mjs` (real Chrome, MV3 dist): **19 PASS | 0 FAIL | 1 BLOCKED | 20 TOTAL** — identical to the 4.0 baseline. The single block is the live screening-AI test, which requires `JOBPILOT_AI_TEST_ENABLED=true` and a reachable AI endpoint; it is an opt-in gate, not a regression.
+- Evidence: `apps/extension/tests/results/playwright-functional.json`.
+
