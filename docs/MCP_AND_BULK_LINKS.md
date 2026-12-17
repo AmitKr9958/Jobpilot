@@ -33,8 +33,47 @@ with the standard library only, and is tested by launching it as a real subproce
 | `queue_counts` | no | yes | counts per status |
 | `open_next` | opens a tab | yes | opens the next ready item in Chrome via the browser service, returns page state |
 | `preview_item` | no | yes | builds prepared answers for human review |
+| `search_jobs` | no | yes | backend advanced search (keywords, location, remote, salary, employment type) |
+| `recommended_jobs` | no | yes | explained profile-matched feed |
+| `match_score` | no | yes | one job vs the profile, with matched/missing skills |
+| `save_job` | yes | yes | save to the tracker (idempotent) |
+| `get_profile` | no | yes | the verified profile the matcher/autofill use |
+| `dashboard` | no | yes | application funnel + conversion metrics |
+| `parse_resume_file` | yes | yes | upload a local PDF/DOCX by path; scanned PDFs stay empty, never invented |
+| `tailor_resume` | yes | yes | per-job resume version from a stored resume + stored job, via the local model |
 
 The server never calls the submit endpoint. CAPTCHA/DataDome/login walls are reported, not bypassed.
+
+## Free-of-cost mapping (what was taken from the master scaffold, and what replaced it)
+
+The master file assumes a paid stack. Every paid or hosted piece has a $0 local equivalent that the
+project already ships, so nothing in the tool surface requires an account or a card.
+
+| Master scaffold | Cost | Replacement here |
+|---|---|---|
+| OpenAI `gpt-4o-mini` for matching, parsing, letters | paid per call | Ollama `qwen2.5:3b` locally, or any opted-in provider; deterministic fallback |
+| JSearch (RapidAPI) discovery | paid key | Arbeitnow, Remotive, Adzuna (free key), Greenhouse/Lever/Ashby public board APIs |
+| Prisma + Postgres + pgvector in Docker | RAM + disk | SQLAlchemy + SQLite (already the local default) |
+| Stripe checkout/webhook | fees | not needed — there is no paid tier |
+| Vercel + Railway for web/MCP | hosting | `uvicorn` on 127.0.0.1 + MCP over stdio on the same machine |
+| Public `/mcp` endpoint with API keys | hosting + key store | local stdio server; no public URL, no API keys to leak |
+| Plasmo extension + LinkedIn scraping | ToS risk | existing MV3 extension; discovery only from permitted public APIs |
+| `demo-user-id` hard-coded everywhere | security | real JWT auth on every route the tools call |
+
+## Where this is genuinely stronger than Jobright/Simplify
+
+| Capability | Them | Here |
+|---|---|---|
+| Inference location | cloud only | local Ollama; cloud is opt-in |
+| Cost per application | credits / $19.99+ | $0 |
+| Match explanation | score + paragraph | score + why + missing skills, from stored evidence |
+| Answer provenance | unknown | every screening answer traces to an approved fact |
+| Submission | may auto-submit | human-confirmed only, with a validated, append-only registry |
+| Agent access | chat UI | MCP tools: an agent can drive the queue and the tracker directly |
+| Data residency | their servers | your disk (SQLite + encrypted resume artifacts) |
+
+The honest gaps remain scale (job index breadth), live ATS compatibility proof, and recruiter/company
+intelligence — none of which are solved by copying a scaffold.
 
 ## Wiring it into an MCP client
 
@@ -104,6 +143,24 @@ Note on vocabulary: `by_portal` in the queue response is the *source* classifica
 (greenhouse/lever/workday). The stored `portal_type` uses the execution vocabulary the agent
 already relies on (`direct`, `enterprise_login`, `greenhouse`, …), which is why the queue listing
 shows different names.
+
+### Expanded tool surface — same harness, second run
+
+Against a fresh SQLite backend on port 8012, the MCP client listed **14 tools** and executed the
+read-only ones end to end:
+
+```
+server: {'name': 'jobpilot-pro', 'version': '1.0.0'} | tools: 14
+search_jobs:          {"count": 0, "jobs": []}
+recommended_jobs:     {"count": 0, "jobs": []}
+dashboard:            {"user_id": 1, "total_jobs": 0, "saved_jobs": 0, "applications": {"total": 0, ...}}
+parse_resume_file:    ERROR: RuntimeError: file not found: C:\nope\x.pdf   ← reported, not crashed
+```
+
+Empty registries are expected on a fresh database; the point is that every call reached the real
+authenticated backend. Request shapes are pinned separately by unit tests (only supplied filters are
+sent, `save_job` posts `{job_id, notes}`, `tailor_resume` composes sections + job description before
+the optimize call).
 
 ## Deliberate gaps
 

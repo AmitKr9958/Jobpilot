@@ -118,6 +118,95 @@ def _tool_preview(arguments: Dict[str, Any]) -> Any:
     return http_json("POST", f"/api/v1/agent/assisted/items/{item_id}/preview")
 
 
+def _tool_search_jobs(arguments: Dict[str, Any]) -> Any:
+    payload: Dict[str, Any] = {
+        "keywords": arguments.get("query") or arguments.get("keywords"),
+        "location": arguments.get("location"),
+        "remote": arguments.get("remote"),
+        "min_salary": arguments.get("min_salary"),
+        "employment_type": arguments.get("employment_type"),
+    }
+    payload = {k: v for k, v in payload.items() if v not in (None, "")}
+    jobs = http_json("POST", "/api/v1/jobs/search", payload)
+    limit = int(arguments.get("limit") or 10)
+    return {"count": len(jobs), "jobs": jobs[: max(1, min(limit, 50))]}
+
+
+def _tool_recommended(arguments: Dict[str, Any]) -> Any:
+    limit = int(arguments.get("limit") or 10)
+    jobs = http_json("GET", "/api/v1/jobs/recommended")
+    return {"count": len(jobs), "jobs": jobs[: max(1, min(limit, 50))]}
+
+
+def _tool_match_score(arguments: Dict[str, Any]) -> Any:
+    job_id = int(arguments["job_id"])
+    return http_json("GET", f"/api/v1/jobs/{job_id}/match")
+
+
+def _tool_save_job(arguments: Dict[str, Any]) -> Any:
+    return http_json(
+        "POST",
+        "/api/v1/saved-jobs",
+        {"job_id": int(arguments["job_id"]), "notes": arguments.get("notes")},
+    )
+
+
+def _tool_profile(_: Dict[str, Any]) -> Any:
+    return http_json("GET", "/api/v1/users/me/profile")
+
+
+def _tool_dashboard(_: Dict[str, Any]) -> Any:
+    return http_json("GET", "/api/v1/analytics/dashboard")
+
+
+def _multipart(field: str, filename: str, content: bytes, content_type: str) -> tuple[bytes, str]:
+    boundary = "----jobpilot" + str(abs(hash(filename)) % 10**12)
+    body = b"".join(
+        [
+            f"--{boundary}\r\n".encode(),
+            f'Content-Disposition: form-data; name="{field}"; filename="{filename}"\r\n'.encode(),
+            f"Content-Type: {content_type}\r\n\r\n".encode(),
+            content,
+            b"\r\n",
+            f"--{boundary}--\r\n".encode(),
+        ]
+    )
+    return body, f"multipart/form-data; boundary={boundary}"
+
+
+def _tool_parse_resume(arguments: Dict[str, Any]) -> Any:
+    path = Path(str(arguments["path"])).expanduser()
+    if not path.is_file():
+        raise RuntimeError(f"file not found: {path}")
+    if path.stat().st_size > 10 * 1024 * 1024:
+        raise RuntimeError("resume is larger than 10 MB")
+    body, content_type = _multipart("file", path.name, path.read_bytes(), "application/pdf")
+    request = urllib.request.Request(f"{API}/api/v1/resumes/upload", data=body, method="POST")
+    request.add_header("Content-Type", content_type)
+    if TOKEN:
+        request.add_header("Authorization", f"Bearer {TOKEN}")
+    try:
+        with urllib.request.urlopen(request, timeout=120) as response:
+            return json.loads(response.read().decode("utf-8") or "{}")
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"HTTP {exc.code} from /resumes/upload: {exc.read().decode('utf-8', 'replace')[:400]}") from exc
+
+
+def _tool_tailor(arguments: Dict[str, Any]) -> Any:
+    resume_id = int(arguments["resume_id"])
+    job_id = int(arguments["job_id"])
+    sections = http_json("GET", f"/api/v1/resumes/{resume_id}/sections")
+    job = http_json("GET", f"/api/v1/jobs/{job_id}")
+    payload = {
+        "master_sections": sections.get("sections") or sections,
+        "job_id": job_id,
+        "job_title": job.get("title") or "",
+        "job_description": job.get("description") or "",
+        "profile": {},
+    }
+    return http_json("POST", f"/api/v1/resumes/{resume_id}/optimize", payload)
+
+
 TOOLS: list[dict[str, Any]] = [
     {
         "name": "parse_links",
@@ -174,6 +263,81 @@ TOOLS: list[dict[str, Any]] = [
             "required": ["item_id"],
         },
     },
+    {
+        "name": "search_jobs",
+        "description": "Search the local job registry with the backend's advanced filters (keywords, location, remote, salary, employment type).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "Free-text keywords"},
+                "location": {"type": "string"},
+                "remote": {"type": "boolean"},
+                "min_salary": {"type": "integer"},
+                "employment_type": {"type": "string"},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 50},
+            },
+        },
+    },
+    {
+        "name": "recommended_jobs",
+        "description": "Top profile-matched jobs from the backend's explained recommendation engine.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"limit": {"type": "integer", "minimum": 1, "maximum": 50}},
+        },
+    },
+    {
+        "name": "match_score",
+        "description": "Explainable match between the signed-in profile and one job, including matched/missing skills.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"job_id": {"type": "integer"}},
+            "required": ["job_id"],
+        },
+    },
+    {
+        "name": "save_job",
+        "description": "Save a job to the tracker (idempotent).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "job_id": {"type": "integer"},
+                "notes": {"type": "string"},
+            },
+            "required": ["job_id"],
+        },
+    },
+    {
+        "name": "get_profile",
+        "description": "Read the verified profile the matcher and autofill use.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "dashboard",
+        "description": "Application funnel and conversion metrics for the signed-in user.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "parse_resume_file",
+        "description": "Upload a local PDF/DOCX resume by path and store its parsed sections. Never invents text for scanned PDFs.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"path": {"type": "string", "description": "Absolute path to the resume file"}},
+            "required": ["path"],
+        },
+    },
+    {
+        "name": "tailor_resume",
+        "description": "Generate a job-specific resume version from a stored resume and a stored job (uses the configured local model).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "resume_id": {"type": "integer"},
+                "job_id": {"type": "integer"},
+            },
+            "required": ["resume_id", "job_id"],
+        },
+    },
 ]
 
 HANDLERS = {
@@ -183,6 +347,14 @@ HANDLERS = {
     "queue_counts": _tool_counts,
     "open_next": _tool_open_next,
     "preview_item": _tool_preview,
+    "search_jobs": _tool_search_jobs,
+    "recommended_jobs": _tool_recommended,
+    "match_score": _tool_match_score,
+    "save_job": _tool_save_job,
+    "get_profile": _tool_profile,
+    "dashboard": _tool_dashboard,
+    "parse_resume_file": _tool_parse_resume,
+    "tailor_resume": _tool_tailor,
 }
 
 

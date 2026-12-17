@@ -76,7 +76,11 @@ def test_initialize_handshake_and_tool_discovery():
         client.notify("notifications/initialized")
         tools = client.send("tools/list")["result"]["tools"]
         names = {t["name"] for t in tools}
-        assert {"parse_links", "queue_links", "list_queue", "queue_counts", "open_next", "preview_item"} <= names
+        assert {
+            "parse_links", "queue_links", "list_queue", "queue_counts", "open_next", "preview_item",
+            "search_jobs", "recommended_jobs", "match_score", "save_job", "get_profile",
+            "dashboard", "parse_resume_file", "tailor_resume",
+        } <= names
         for tool in tools:
             assert tool["inputSchema"]["type"] == "object"
     finally:
@@ -129,6 +133,20 @@ def test_network_tool_failure_is_reported_not_crashing():
         client.close()
 
 
+def test_missing_resume_file_errors_without_network():
+    client = _start()
+    try:
+        client.send("initialize")
+        result = client.send(
+            "tools/call",
+            {"name": "parse_resume_file", "arguments": {"path": "C:/nope/does-not-exist.pdf"}},
+        )["result"]
+        assert result["isError"] is True
+        assert "file not found" in result["content"][0]["text"]
+    finally:
+        client.close()
+
+
 def test_ping_and_unknown_method():
     client = _start()
     try:
@@ -138,3 +156,59 @@ def test_ping_and_unknown_method():
         assert err["error"]["code"] == -32601
     finally:
         client.close()
+
+
+# --------------------------------------------------------------------------- request shapes
+
+def _load_server_module():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("jpp_mcp", SERVER)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_search_jobs_sends_only_provided_filters():
+    module = _load_server_module()
+    calls = []
+    module.http_json = lambda method, path, payload=None: calls.append((method, path, payload)) or []
+
+    module._tool_search_jobs({"query": "power bi", "location": "Noida", "limit": 5})
+    assert calls[0][0] == "POST"
+    assert calls[0][1] == "/api/v1/jobs/search"
+    assert calls[0][2] == {"keywords": "power bi", "location": "Noida"}
+
+
+def test_save_job_posts_the_documented_payload():
+    module = _load_server_module()
+    calls = []
+    module.http_json = lambda method, path, payload=None: calls.append((method, path, payload)) or {"id": 1}
+
+    module._tool_save_job({"job_id": 42, "notes": "referral"})
+    assert calls[0] == ("POST", "/api/v1/saved-jobs", {"job_id": 42, "notes": "referral"})
+
+
+def test_tailor_resume_composes_sections_and_job_description():
+    module = _load_server_module()
+    calls = []
+
+    def fake(method, path, payload=None):
+        calls.append((method, path, payload))
+        if path.endswith("/sections"):
+            return {"sections": {"summary": "x"}}
+        if path == "/api/v1/jobs/7":
+            return {"title": "BI Lead", "description": "Power BI and Fabric"}
+        return {"optimized_sections": {}, "provider": "ollama"}
+
+    module.http_json = fake
+    module._tool_tailor({"resume_id": 3, "job_id": 7})
+
+    assert calls[0][1] == "/api/v1/resumes/3/sections"
+    assert calls[1][1] == "/api/v1/jobs/7"
+    method, path, payload = calls[2]
+    assert method == "POST" and path == "/api/v1/resumes/3/optimize"
+    assert payload["job_id"] == 7
+    assert payload["job_title"] == "BI Lead"
+    assert payload["job_description"] == "Power BI and Fabric"
+    assert payload["master_sections"] == {"summary": "x"}
