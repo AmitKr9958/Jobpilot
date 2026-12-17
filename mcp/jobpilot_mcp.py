@@ -195,15 +195,12 @@ def _multipart(field: str, filename: str, content: bytes, content_type: str) -> 
     return body, f"multipart/form-data; boundary={boundary}"
 
 
-def _tool_parse_resume(arguments: Dict[str, Any]) -> Any:
-    path = Path(str(arguments["path"])).expanduser()
-    if not path.is_file():
-        raise RuntimeError(f"file not found: {path}")
-    if path.stat().st_size > 10 * 1024 * 1024:
+def _upload_resume(filename: str, content: bytes, content_type: str) -> Any:
+    if len(content) > 10 * 1024 * 1024:
         raise RuntimeError("resume is larger than 10 MB")
-    body, content_type = _multipart("file", path.name, path.read_bytes(), "application/pdf")
+    body, content_type_header = _multipart("file", filename, content, content_type)
     request = urllib.request.Request(f"{API}/api/v1/resumes/upload", data=body, method="POST")
-    request.add_header("Content-Type", content_type)
+    request.add_header("Content-Type", content_type_header)
     token = _resolve_token()
     if token:
         request.add_header("Authorization", f"Bearer {token}")
@@ -212,6 +209,40 @@ def _tool_parse_resume(arguments: Dict[str, Any]) -> Any:
             return json.loads(response.read().decode("utf-8") or "{}")
     except urllib.error.HTTPError as exc:
         raise RuntimeError(f"HTTP {exc.code} from /resumes/upload: {exc.read().decode('utf-8', 'replace')[:400]}") from exc
+
+
+def _tool_parse_resume(arguments: Dict[str, Any]) -> Any:
+    path = Path(str(arguments["path"])).expanduser()
+    if not path.is_file():
+        raise RuntimeError(f"file not found: {path}")
+    suffix = path.suffix.lower()
+    mime = {
+        ".pdf": "application/pdf",
+        ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        ".txt": "text/plain",
+    }.get(suffix, "application/octet-stream")
+    if suffix not in {".pdf", ".docx", ".txt"}:
+        raise RuntimeError(f"unsupported resume type: {suffix or '(none)'}")
+    return _upload_resume(path.name, path.read_bytes(), mime)
+
+
+def _tool_parse_resume_text(arguments: Dict[str, Any]) -> Any:
+    """Same parser as a file upload, but the resume arrives as pasted text."""
+    import tempfile
+
+    text = str(arguments.get("text") or "").strip()
+    if len(text) < 50:
+        raise RuntimeError("resume text is too short to parse")
+    with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8") as handle:
+        handle.write(text[:200_000])
+        temp_path = Path(handle.name)
+    try:
+        return _upload_resume("pasted-resume.txt", temp_path.read_bytes(), "text/plain")
+    finally:
+        try:
+            temp_path.unlink()
+        except OSError:
+            pass
 
 
 def _tool_tailor(arguments: Dict[str, Any]) -> Any:
@@ -341,11 +372,20 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "parse_resume_file",
-        "description": "Upload a local PDF/DOCX resume by path and store its parsed sections. Never invents text for scanned PDFs.",
+        "description": "Upload a local PDF/DOCX/TXT resume by path and store its parsed sections. Never invents text for scanned PDFs.",
         "inputSchema": {
             "type": "object",
             "properties": {"path": {"type": "string", "description": "Absolute path to the resume file"}},
             "required": ["path"],
+        },
+    },
+    {
+        "name": "parse_resume_text",
+        "description": "Parse resume text pasted into the chat (same parser as an upload) and store the sections.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"text": {"type": "string", "description": "Resume content as plain text"}},
+            "required": ["text"],
         },
     },
     {
@@ -376,6 +416,7 @@ HANDLERS = {
     "get_profile": _tool_profile,
     "dashboard": _tool_dashboard,
     "parse_resume_file": _tool_parse_resume,
+    "parse_resume_text": _tool_parse_resume_text,
     "tailor_resume": _tool_tailor,
 }
 

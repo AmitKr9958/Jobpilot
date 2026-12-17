@@ -17,6 +17,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Plug,
   Search,
   Settings2,
   SlidersHorizontal,
@@ -89,6 +90,7 @@ const navigationGroups: NavGroup[] = [
       { href: "/assistant", label: "Career assistant", icon: Bot },
       { href: "/resume/compare", label: "Compare resumes", icon: GitCompare },
       { href: "/automation", label: "Automation", icon: Clock },
+      { href: "/mcp", label: "MCP Server", icon: Plug },
     ],
   },
 ];

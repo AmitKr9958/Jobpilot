@@ -175,6 +175,10 @@ The token is read per request from `JOBPILOT_TOKEN_FILE` (`jobpilot-pro\tmp\mcp-
 short-lived JWT never has to live in harness config and can be refreshed by rewriting one file.
 `JOBPILOT_TOKEN` in the environment still wins when set.
 
+The web app also ships an **/mcp** page (nav → More → MCP Server) listing the 16 tools, the exact
+client configuration with a copy button, the safety guarantees, and the paste-links → open → review →
+submit loop. It is a static page, so it renders with no backend running.
+
 ### A real application page opened (Chrome leg)
 
 Started the backend on SQLite and the Node browser service on 8791, queued one public Ashby posting,

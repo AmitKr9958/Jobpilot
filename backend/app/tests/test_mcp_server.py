@@ -79,7 +79,7 @@ def test_initialize_handshake_and_tool_discovery():
         assert {
             "parse_links", "queue_links", "list_queue", "queue_counts", "open_next", "preview_item",
             "search_jobs", "recommended_jobs", "match_score", "save_job", "get_profile",
-            "dashboard", "parse_resume_file", "tailor_resume",
+            "dashboard", "parse_resume_file", "parse_resume_text", "tailor_resume",
         } <= names
         for tool in tools:
             assert tool["inputSchema"]["type"] == "object"
@@ -143,6 +143,20 @@ def test_missing_resume_file_errors_without_network():
         )["result"]
         assert result["isError"] is True
         assert "file not found" in result["content"][0]["text"]
+    finally:
+        client.close()
+
+
+def test_short_resume_text_is_rejected_without_network():
+    client = _start()
+    try:
+        client.send("initialize")
+        result = client.send(
+            "tools/call",
+            {"name": "parse_resume_text", "arguments": {"text": "Amit Kumar"}},
+        )["result"]
+        assert result["isError"] is True
+        assert "too short" in result["content"][0]["text"]
     finally:
         client.close()
 
@@ -224,3 +238,20 @@ def test_token_can_come_from_a_refreshable_file(tmp_path, monkeypatch):
 
     monkeypatch.setenv("JOBPILOT_TOKEN", "explicit-wins")
     assert module._resolve_token() == "explicit-wins"
+
+
+def test_resume_text_is_uploaded_as_a_txt_file():
+    module = _load_server_module()
+    captured = {}
+
+    def fake_upload(filename, content, content_type):
+        captured.update(filename=filename, content=content, content_type=content_type)
+        return {"id": 9, "filename": filename}
+
+    module._upload_resume = fake_upload
+    result = module._tool_parse_resume_text({"text": "Amit Kumar\nPower BI\nDAX\n" * 5})
+
+    assert result["id"] == 9
+    assert captured["filename"].endswith(".txt")
+    assert captured["content_type"] == "text/plain"
+    assert b"Power BI" in captured["content"]
