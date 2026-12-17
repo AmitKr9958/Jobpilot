@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apply - Data Engineer (Dynamic Form) - Acme Analytics</title>
+<meta name="generator" content="JobPilot Mock ATS">
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; max-width: 760px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.5; }
+  h1 { font-size: 24px; }
+  h2 { font-size: 18px; margin-top: 24px; }
+  form p { margin: 12px 0; }
+  label { display: block; font-weight: 600; margin-bottom: 4px; }
+  fieldset { border: 1px solid #cbd2d9; border-radius: 4px; margin: 14px 0; padding: 8px 14px; }
+  legend { font-weight: 600; padding: 0 4px; }
+  fieldset label { display: inline-block; font-weight: 400; margin-right: 16px; }
+  input[type=text], input[type=email], select { width: 100%; max-width: 420px; padding: 7px 9px; border: 1px solid #9aa5b1; border-radius: 4px; font: inherit; }
+  .btn { margin-top: 16px; padding: 9px 18px; border: 0; border-radius: 4px; background: #1a4fd6; color: #fff; font: inherit; cursor: pointer; }
+  .note { color: #52606d; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>Data Engineer &mdash; Acme Analytics</h1>
+<p class="note">Mock dynamic form. Additional questions are inserted 800ms after load. The
+"Sponsorship details" field only appears after the sponsorship select is set to "Yes". Submitting
+shows a confirmation (APP-2026-0077).</p>
+<form id="dyn-form" action="/submit/dynamic" method="post" enctype="multipart/form-data">
+  <p><label for="dyn-name">Full name</label><input id="dyn-name" name="full_name" type="text" required maxlength="80"></p>
+  <p><label for="dyn-email">Email</label><input id="dyn-email" name="email" type="email" required></p>
+  <div id="dynamic-fields"></div>
+  <button type="submit" id="dyn-submit" class="btn">Submit application</button>
+</form>
+<script>
+setTimeout(function () {
+  var host = document.getElementById('dynamic-fields');
+  host.innerHTML = [
+    '<h2>Additional questions</h2>',
+    '<p><label for="dyn-company">Current company</label><input id="dyn-company" name="current_company" type="text"></p>',
+    '<p><label for="dyn-source">How did you hear about us?</label>',
+    '<select id="dyn-source" name="source">',
+    '<option value="">Select an option</option>',
+    '<option value="linkedin">LinkedIn</option>',
+    '<option value="referral">Referral</option>',
+    '<option value="job_board">Job board</option>',
+    '<option value="other">Other</option>',
+    '</select></p>',
+    '<fieldset><legend>Preferred work arrangement</legend>',
+    '<label><input type="radio" name="arrangement" value="remote"> Remote</label>',
+    '<label><input type="radio" name="arrangement" value="hybrid"> Hybrid</label>',
+    '<label><input type="radio" name="arrangement" value="onsite"> Onsite</label>',
+    '</fieldset>',
+    '<fieldset><legend>Skills</legend>',
+    '<label><input type="checkbox" name="skills" value="javascript"> JavaScript</label>',
+    '<label><input type="checkbox" name="skills" value="python"> Python</label>',
+    '<label><input type="checkbox" name="skills" value="sql"> SQL</label>',
+    '</fieldset>',
+    '<p><label for="dyn-sponsorship">Will you require visa sponsorship?</label>',
+    '<select id="dyn-sponsorship" name="sponsorship">',
+    '<option value="">Select an option</option>',
+    '<option value="yes">Yes</option>',
+    '<option value="no">No</option>',
+    '</select></p>',
+    '<p id="sponsorship-details-wrap" hidden>',
+    '<label for="dyn-sponsorship-details">Sponsorship details</label>',
+    '<input id="dyn-sponsorship-details" name="sponsorship_details" type="text">',
+    '</p>'
+  ].join('');
+
+  document.getElementById('dyn-sponsorship').addEventListener('change', function (event) {
+    var wrap = document.getElementById('sponsorship-details-wrap');
+    if (wrap) { wrap.hidden = event.target.value !== 'yes'; }
+  });
+}, 800);
+</script>
+</body>
+</html>

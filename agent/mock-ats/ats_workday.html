@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apply - Product Manager - Acme Analytics (Workday-style fixture)</title>
+<meta name="generator" content="Workday">
+<meta name="jobpilot-ats" content="workday">
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; max-width: 760px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.5; }
+  h1 { font-size: 24px; }
+  .subtitle { color: #52606d; }
+  form p { margin: 12px 0; }
+  label { display: block; font-weight: 600; margin-bottom: 4px; }
+  input[type=text], input[type=email] { width: 100%; max-width: 420px; padding: 7px 9px; border: 1px solid #9aa5b1; border-radius: 4px; font: inherit; }
+  .btn { margin-top: 16px; padding: 9px 18px; border: 0; border-radius: 4px; background: #1a4fd6; color: #fff; font: inherit; cursor: pointer; }
+</style>
+</head>
+<body>
+<div data-automation-id="applyFlow" data-uxi-widget-type="apply">
+  <h1 data-automation-id="jobPostingHeader">Product Manager</h1>
+  <p class="subtitle">Acme Analytics &middot; Workday-style mock fixture</p>
+  <form id="apply-form" action="/submit/ats" method="post" enctype="multipart/form-data">
+    <p><label for="legalName--firstName">First name</label><input id="legalName--firstName" name="legalName--firstName" type="text" data-automation-id="legalNameSection_firstName"></p>
+    <p><label for="legalName--lastName">Last name</label><input id="legalName--lastName" name="legalName--lastName" type="text" data-automation-id="legalNameSection_lastName"></p>
+    <p><label for="email">Email</label><input id="email" name="email" type="email" data-automation-id="email"></p>
+    <button type="submit" data-automation-id="bottom-navigation-next-button" class="btn">Submit</button>
+  </form>
+</div>
+</body>
+</html>

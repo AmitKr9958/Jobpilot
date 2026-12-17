@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JobPilot Mock ATS</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 16px; color: #1f2933; line-height: 1.5; }
+  h1 { font-size: 24px; }
+  li { margin: 6px 0; }
+  a { color: #1a4fd6; }
+  code { background: #f1f5f9; padding: 1px 4px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<h1>JobPilot Mock ATS fixtures</h1>
+<p>Local-only fixtures for the JobPilot browser automation test suite. They load no external
+assets and make no outbound network calls (except the deliberate dead-port navigation in
+<code>network_fail.html</code>).</p>
+<ul>
+  <li><a href="/single_page.html">single_page.html</a> &mdash; one-page application (success reference APP-2026-0001)</li>
+  <li><a href="/multi_step.html">multi_step.html</a> &mdash; 3-step wizard with Next/Back and a step indicator</li>
+  <li><a href="/dynamic.html">dynamic.html</a> &mdash; fields added by JS after 800ms, select, radios, checkboxes, conditional field</li>
+  <li><a href="/captcha.html">captcha.html</a> &mdash; fake "verify you are human" widget (submission must be refused)</li>
+  <li><a href="/login_wall.html">login_wall.html</a> &mdash; password field + "sign in to continue"</li>
+  <li><a href="/duplicate.html">duplicate.html</a> &mdash; existing-application notice with a reference</li>
+  <li><a href="/validation_error.html">validation_error.html</a> &mdash; inline validation errors, no navigation</li>
+  <li><a href="/network_fail.html">network_fail.html</a> &mdash; submit navigates to a dead local port</li>
+  <li><a href="/whoami.html">whoami.html</a> &mdash; echoes the per-response mock cookie (session isolation checks)</li>
+  <li><a href="/ats_greenhouse.html">ats_greenhouse.html</a> &mdash; ATS marker fixture (greenhouse)</li>
+  <li><a href="/ats_workday.html">ats_workday.html</a> &mdash; ATS marker fixture (workday)</li>
+  <li><a href="/ats_lever.html">ats_lever.html</a> &mdash; ATS marker fixture (lever)</li>
+  <li><a href="/js_error.html">js_error.html</a> &mdash; throws a runtime error after load (service resilience)</li>
+</ul>
+<p>State endpoints: <code>GET /submissions</code>, <code>POST /reset</code>, <code>GET /health</code>.</p>
+</body>
+</html>

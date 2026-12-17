@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apply - QA Engineer - Acme Analytics (validation demo)</title>
+<meta name="generator" content="JobPilot Mock ATS">
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; max-width: 760px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.5; }
+  h1 { font-size: 24px; }
+  form p { margin: 12px 0; }
+  label { display: block; font-weight: 600; margin-bottom: 4px; }
+  input[type=text], input[type=email] { width: 100%; max-width: 420px; padding: 7px 9px; border: 1px solid #9aa5b1; border-radius: 4px; font: inherit; }
+  .btn { margin-top: 16px; padding: 9px 18px; border: 0; border-radius: 4px; background: #1a4fd6; color: #fff; font: inherit; cursor: pointer; }
+  #ve-errors { margin-top: 14px; color: #b91c1c; font-weight: 600; }
+  .field-error { display: block; }
+</style>
+</head>
+<body>
+<h1>QA Engineer &mdash; Acme Analytics</h1>
+<form id="ve-form" action="/submit/validation" method="post" novalidate>
+  <p><label for="ve-name">Full name</label><input id="ve-name" name="full_name" type="text" required></p>
+  <p><label for="ve-email">Email</label><input id="ve-email" name="email" type="email" required></p>
+  <div id="ve-errors" hidden></div>
+  <button type="submit" id="ve-submit" class="btn">Submit application</button>
+</form>
+<script>
+document.getElementById('ve-form').addEventListener('submit', function (event) {
+  event.preventDefault();
+  var nameField = document.getElementById('ve-name');
+  var emailField = document.getElementById('ve-email');
+  var messages = [];
+  if (!nameField.value.trim()) {
+    messages.push({ forId: 've-name', text: 'Full name is required' });
+  }
+  if (!emailField.value.trim()) {
+    messages.push({ forId: 've-email', text: 'Email is required' });
+  } else if (emailField.value.indexOf('@') < 0) {
+    messages.push({ forId: 've-email', text: 'Please enter a valid email address' });
+  }
+  var box = document.getElementById('ve-errors');
+  box.innerHTML = messages.map(function (m) {
+    return '<span class="field-error" data-for="' + m.forId + '">' + m.text + '</span>';
+  }).join('');
+  box.hidden = messages.length === 0;
+  if (messages.length) {
+    box.setAttribute('role', 'alert');
+  }
+  messages.forEach(function (m) {
+    var field = document.getElementById(m.forId);
+    if (field) { field.setAttribute('aria-invalid', 'true'); }
+  });
+});
+</script>
+</body>
+</html>

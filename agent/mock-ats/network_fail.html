@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apply - Site Reliability Engineer - Acme Analytics (network failure demo)</title>
+<meta name="generator" content="JobPilot Mock ATS">
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; max-width: 760px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.5; }
+  h1 { font-size: 24px; }
+  form p { margin: 12px 0; }
+  label { display: block; font-weight: 600; margin-bottom: 4px; }
+  input[type=text], input[type=email] { width: 100%; max-width: 420px; padding: 7px 9px; border: 1px solid #9aa5b1; border-radius: 4px; font: inherit; }
+  .btn { margin-top: 16px; padding: 9px 18px; border: 0; border-radius: 4px; background: #1a4fd6; color: #fff; font: inherit; cursor: pointer; }
+  .note { color: #52606d; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>Site Reliability Engineer &mdash; Acme Analytics</h1>
+<p class="note">Mock failure fixture: submitting navigates to a dead local port
+(http://127.0.0.1:9/) so the browser service must report a failed submission without a false
+confirmation.</p>
+<form id="network-form" action="http://127.0.0.1:9/submit" method="post">
+  <p><label for="nf-name">Full name</label><input id="nf-name" name="full_name" type="text"></p>
+  <p><label for="nf-email">Email</label><input id="nf-email" name="email" type="email"></p>
+  <button type="submit" id="nf-submit" class="btn">Submit application</button>
+</form>
+</body>
+</html>

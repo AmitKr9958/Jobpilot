@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apply - Senior Data Engineer - Acme Analytics</title>
+<meta name="generator" content="JobPilot Mock ATS">
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; max-width: 760px; margin: 32px auto; padding: 0 16px; color: #1f2933; line-height: 1.5; }
+  h1 { font-size: 24px; }
+  h2 { font-size: 18px; margin-top: 20px; }
+  #step-indicator { font-weight: 700; color: #1a4fd6; margin: 14px 0 6px; }
+  .progress { height: 6px; background: #e4e7eb; border-radius: 3px; overflow: hidden; margin-bottom: 18px; }
+  #progress-fill { height: 100%; background: #1a4fd6; transition: width 120ms ease; }
+  form p { margin: 12px 0; }
+  label { display: block; font-weight: 600; margin-bottom: 4px; }
+  fieldset { border: 1px solid #cbd2d9; border-radius: 4px; margin: 14px 0; padding: 8px 14px; }
+  legend { font-weight: 600; padding: 0 4px; }
+  fieldset label { display: inline-block; font-weight: 400; margin-right: 16px; }
+  input[type=text], input[type=email], input[type=number], select { width: 100%; max-width: 420px; padding: 7px 9px; border: 1px solid #9aa5b1; border-radius: 4px; font: inherit; }
+  button { margin: 16px 8px 0 0; padding: 8px 16px; border-radius: 4px; border: 1px solid #1a4fd6; background: #1a4fd6; color: #fff; font: inherit; cursor: pointer; }
+  button.secondary { background: #fff; color: #1a4fd6; }
+  .note { color: #52606d; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>Senior Data Engineer &mdash; Acme Analytics</h1>
+<p class="note">Mock 3-step application form. Use "Next"/"Back" to move between steps; the final step
+submits to a confirmation page (APP-2026-0042).</p>
+<form id="ms-form" action="/submit/multi" method="post" enctype="multipart/form-data">
+  <p id="step-indicator" role="status">Step 1 of 3</p>
+  <div class="progress" aria-hidden="true"><div id="progress-fill" style="width:33%"></div></div>
+
+  <section data-step="1">
+    <h2>Personal information</h2>
+    <p><label for="ms-first">First name</label><input id="ms-first" name="first_name" type="text" autocomplete="given-name"></p>
+    <p><label for="ms-last">Last name</label><input id="ms-last" name="last_name" type="text" autocomplete="family-name"></p>
+    <p><label for="ms-email">Email</label><input id="ms-email" name="email" type="email" autocomplete="email"></p>
+    <button type="button" id="ms-next-1" data-next="2">Next</button>
+  </section>
+
+  <section data-step="2" hidden>
+    <h2>Experience and screening</h2>
+    <p><label for="ms-years">Years of experience</label><input id="ms-years" name="years_experience" type="number" min="0" max="50"></p>
+    <fieldset>
+      <legend>Are you authorized to work in the United States?</legend>
+      <label><input type="radio" name="work_authorized" value="yes"> Yes</label>
+      <label><input type="radio" name="work_authorized" value="no"> No</label>
+    </fieldset>
+    <p><label for="ms-relocate">Willing to relocate?</label>
+      <select id="ms-relocate" name="relocate">
+        <option value="">Select...</option>
+        <option value="yes">Yes</option>
+        <option value="no">No</option>
+        <option value="maybe">Maybe</option>
+      </select>
+    </p>
+    <button type="button" class="secondary" id="ms-back-2" data-back="1">Back</button>
+    <button type="button" id="ms-next-2" data-next="3">Next</button>
+  </section>
+
+  <section data-step="3" hidden>
+    <h2>Review and submit</h2>
+    <p>Please review your application before submitting.</p>
+    <div id="ms-review" class="note"></div>
+    <button type="button" class="secondary" id="ms-back-3" data-back="2">Back</button>
+    <button type="submit" id="ms-submit">Submit application</button>
+  </section>
+</form>
+<script>
+(function () {
+  var sections = Array.prototype.slice.call(document.querySelectorAll('[data-step]'));
+  var indicator = document.getElementById('step-indicator');
+  var bar = document.getElementById('progress-fill');
+
+  function showStep(n) {
+    sections.forEach(function (s) {
+      s.hidden = String(s.getAttribute('data-step')) !== String(n);
+    });
+    indicator.textContent = 'Step ' + n + ' of 3';
+    bar.style.width = Math.round((n / 3) * 100) + '%';
+    if (String(n) === '3') {
+      var first = document.getElementById('ms-first').value || '(empty)';
+      var last = document.getElementById('ms-last').value || '';
+      var email = document.getElementById('ms-email').value || '(empty)';
+      document.getElementById('ms-review').textContent = 'Name: ' + first + ' ' + last + ' - Email: ' + email;
+    }
+  }
+
+  document.addEventListener('click', function (event) {
+    var target = event.target;
+    if (!target || !target.getAttribute) { return; }
+    var next = target.getAttribute('data-next');
+    var back = target.getAttribute('data-back');
+    if (next) { showStep(Number(next)); }
+    if (back) { showStep(Number(back)); }
+  });
+})();
+</script>
+</body>
+</html>

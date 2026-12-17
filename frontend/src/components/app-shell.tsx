@@ -68,6 +68,7 @@ const navigationGroups: NavGroup[] = [
   {
     label: "AI & preparation",
     items: [
+      { href: "/agent", label: "Application Agent", icon: Bot },
       { href: "/settings", label: "AI Settings", icon: Settings2 },
       { href: "/interview", label: "Interview Preparation", icon: ClipboardList },
     ],

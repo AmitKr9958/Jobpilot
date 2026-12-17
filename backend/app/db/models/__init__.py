@@ -54,3 +54,19 @@ __all__ = [
 from .ai_provider_configs import AIProviderConfig, AIRoutingRule
 
 
+
+# JobPilot 4.0 — autonomous application agent
+from .agent import (
+    AgentActivity,
+    AgentAnswer,
+    AgentApplication,
+    AgentAttempt,
+    AgentAtsProfile,
+    AgentJob,
+    AgentKnowledgeFact,
+    AgentMissingInfo,
+    AgentQuestion,
+    AgentSession,
+    AgentSettings,
+    AgentWorkerRun,
+)

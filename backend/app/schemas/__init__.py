@@ -84,3 +84,16 @@ __all__ = [
     # audit
     "AuditLogRead",
 ]
+
+# JobPilot 4.0 — autonomous agent schemas
+from .agent import (  # noqa: E402,F401
+    AgentJobCreate,
+    AgentRunOnceOut,
+    AgentSettingsUpdate,
+    FactIn,
+    FactUpdate,
+    MissingInfoResolveIn,
+    SheetsOAuthCallbackIn,
+    SheetsSpreadsheetIn,
+    WorkerActionOut,
+)

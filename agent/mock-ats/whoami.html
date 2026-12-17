@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock ATS - session isolation probe</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; color: #1f2933; line-height: 1.5; }
+  code, #cookie-value { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<h1>Session isolation probe</h1>
+<p>Each HTML response from the mock server sets a unique <code>mock_ats_visit</code> cookie. This page
+echoes the cookie value so a test can prove that two browser sessions do not share cookies.</p>
+<p>Your session cookie is: <span id="cookie-value">loading</span></p>
+<p>Raw cookie string: <code id="cookie-raw">loading</code></p>
+<script>
+document.getElementById('cookie-value').textContent = document.cookie || '(none)';
+document.getElementById('cookie-raw').textContent = document.cookie || '(none)';
+</script>
+</body>
+</html>
