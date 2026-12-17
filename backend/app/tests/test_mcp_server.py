@@ -1,0 +1,140 @@
+"""Protocol-level tests for the dependency-free MCP server.
+
+Spawns ``mcp/jobpilot_mcp.py`` the way a real client does — a subprocess speaking
+newline-delimited JSON-RPC on stdio — and asserts handshake, discovery and tool
+execution. ``parse_links`` is computed locally, so this needs no server, token or
+network.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[3]
+SERVER = REPO / "mcp" / "jobpilot_mcp.py"
+
+
+class McpClient:
+    def __init__(self) -> None:
+        self.proc = subprocess.Popen(
+            [sys.executable, str(SERVER)],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            cwd=str(REPO),
+        )
+        self._id = 0
+
+    def send(self, method: str, params: dict | None = None, *, expect: bool = True):
+        self._id += 1
+        message = {"jsonrpc": "2.0", "id": self._id, "method": method}
+        if params is not None:
+            message["params"] = params
+        assert self.proc.stdin is not None and self.proc.stdout is not None
+        self.proc.stdin.write(json.dumps(message) + "\n")
+        self.proc.stdin.flush()
+        if not expect:
+            return None
+        line = self.proc.stdout.readline()
+        assert line.strip(), "server produced no response"
+        return json.loads(line)
+
+    def notify(self, method: str, params: dict | None = None) -> None:
+        assert self.proc.stdin is not None
+        message = {"jsonrpc": "2.0", "method": method}
+        if params is not None:
+            message["params"] = params
+        self.proc.stdin.write(json.dumps(message) + "\n")
+        self.proc.stdin.flush()
+
+    def close(self) -> None:
+        assert self.proc.stdin is not None
+        self.proc.stdin.close()
+        try:
+            self.proc.wait(timeout=15)
+        finally:
+            if self.proc.stderr is not None:
+                self.proc.stderr.close()
+
+
+def _start() -> McpClient:
+    return McpClient()
+
+
+def test_initialize_handshake_and_tool_discovery():
+    client = _start()
+    try:
+        init = client.send("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}})
+        assert init["jsonrpc"] == "2.0"
+        assert init["result"]["serverInfo"]["name"] == "jobpilot-pro"
+        assert init["result"]["capabilities"]["tools"] == {"listChanged": False}
+
+        client.notify("notifications/initialized")
+        tools = client.send("tools/list")["result"]["tools"]
+        names = {t["name"] for t in tools}
+        assert {"parse_links", "queue_links", "list_queue", "queue_counts", "open_next", "preview_item"} <= names
+        for tool in tools:
+            assert tool["inputSchema"]["type"] == "object"
+    finally:
+        client.close()
+
+
+def test_parse_links_runs_offline_and_dedupes():
+    client = _start()
+    try:
+        client.send("initialize")
+        result = client.send(
+            "tools/call",
+            {
+                "name": "parse_links",
+                "arguments": {
+                    "text": (
+                        "https://boards.greenhouse.io/acme/jobs/1?utm_source=x\n"
+                        "https://boards.greenhouse.io/acme/jobs/1\n"
+                        "https://acme.wd1.myworkdayjobs.com/en-US/job/R9"
+                    )
+                },
+            },
+        )["result"]
+        assert result.get("isError") is not True
+        payload = json.loads(result["content"][0]["text"])
+        assert payload["total"] == 2
+        assert payload["by_portal"] == {"greenhouse": 1, "workday": 1}
+    finally:
+        client.close()
+
+
+def test_unknown_tool_is_a_protocol_error():
+    client = _start()
+    try:
+        client.send("initialize")
+        err = client.send("tools/call", {"name": "does_not_exist", "arguments": {}})
+        assert err["error"]["code"] == -32602
+    finally:
+        client.close()
+
+
+def test_network_tool_failure_is_reported_not_crashing():
+    client = _start()
+    try:
+        client.send("initialize")
+        result = client.send("tools/call", {"name": "queue_counts", "arguments": {}})["result"]
+        assert result["isError"] is True
+        assert "cannot reach" in result["content"][0]["text"] or "HTTP" in result["content"][0]["text"]
+    finally:
+        client.close()
+
+
+def test_ping_and_unknown_method():
+    client = _start()
+    try:
+        client.send("initialize")
+        assert client.send("ping")["result"] == {}
+        err = client.send("bogus/method")
+        assert err["error"]["code"] == -32601
+    finally:
+        client.close()

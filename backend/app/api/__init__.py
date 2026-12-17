@@ -23,3 +23,4 @@ from .users_router import router as users_router
 from .ai_config_router import router as ai_config_router
 from .agent_router import router as agent_router
 from .assisted_router import router as assisted_router
+from .links_router import router as links_router
