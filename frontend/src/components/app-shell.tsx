@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
+  Activity,
   BarChart3,
   Bell,
   Bookmark,
@@ -91,6 +92,7 @@ const navigationGroups: NavGroup[] = [
       { href: "/resume/compare", label: "Compare resumes", icon: GitCompare },
       { href: "/automation", label: "Automation", icon: Clock },
       { href: "/mcp", label: "MCP Server", icon: Plug },
+      { href: "/ops", label: "Operations", icon: Activity },
     ],
   },
 ];
