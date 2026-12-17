@@ -118,7 +118,7 @@ export default function McpPage() {
             <li>Runs against 127.0.0.1 only. No telemetry, no paid provider.</li>
           </ul>
           <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
-            <Plug className="h-4 w-4" /> 16 tools
+            <Plug className="h-4 w-4" /> 15 tools
           </div>
         </Card>
       </div>

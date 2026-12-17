@@ -175,9 +175,14 @@ The token is read per request from `JOBPILOT_TOKEN_FILE` (`jobpilot-pro\tmp\mcp-
 short-lived JWT never has to live in harness config and can be refreshed by rewriting one file.
 `JOBPILOT_TOKEN` in the environment still wins when set.
 
-The web app also ships an **/mcp** page (nav → More → MCP Server) listing the 16 tools, the exact
+The web app also ships an **/mcp** page (nav → More → MCP Server) listing the 15 tools, the exact
 client configuration with a copy button, the safety guarantees, and the paste-links → open → review →
 submit loop. It is a static page, so it renders with no backend running.
+
+The **/queue** page (nav → More → Bulk apply queue) is the same workflow with a UI: paste links, preview
+the parse (portal counts, company hints, duplicate collapse), queue them, then open an item and read what
+the browser saw. It calls `POST /links/parse`, `POST /links/queue`, `GET /agent/assisted/queue` and
+`POST /agent/assisted/items/{id}/open` — exactly the endpoints the MCP server exposes.
 
 ### A real application page opened (Chrome leg)
 

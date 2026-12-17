@@ -16,6 +16,7 @@ import {
   FileText,
   GitCompare,
   LayoutDashboard,
+  ListPlus,
   LogOut,
   Menu,
   Plug,
@@ -93,6 +94,7 @@ const navigationGroups: NavGroup[] = [
       { href: "/automation", label: "Automation", icon: Clock },
       { href: "/mcp", label: "MCP Server", icon: Plug },
       { href: "/ops", label: "Operations", icon: Activity },
+      { href: "/queue", label: "Bulk apply queue", icon: ListPlus },
     ],
   },
 ];
