@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Application - DataDome protected (mock fixture)</title>
+<meta name="generator" content="JobPilot Mock ATS">
+<meta name="jobpilot-ats" content="generic">
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; max-width: 720px; margin: 32px auto; padding: 0 16px; color: #1f2933; }
+</style>
+</head>
+<body>
+  <h1>Verifying your browser</h1>
+  <p class="note">Mock DataDome-style fixture. The browser service must detect the
+  challenge and pause; a human completes it in the visible Chrome window.</p>
+  <div id="datadome-captcha" class="datadome-captcha" data-datadome="true" aria-label="DataDome challenge">
+    <iframe title="DataDome challenge" src="/datadome-frame.html"></iframe>
+  </div>
+  <p>Please enable JavaScript and complete the security check to continue to the application.</p>
+  <form id="blocked-form" action="/submit/blocked" method="post">
+    <input type="hidden" name="blocked" value="1">
+  </form>
+</body>
+</html>

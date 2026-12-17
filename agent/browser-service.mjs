@@ -263,7 +263,11 @@ async function analysePage(page) {
     const bodyText = (document.body.innerText || '').replace(/\s+/g, ' ').slice(0, 8000);
     const lower = bodyText.toLowerCase();
     const login_required = passwordVisible || /sign in to (continue|apply)|log in to (continue|apply)/.test(lower);
+    const datadome_detected =
+      Boolean(document.querySelector('.datadome-captcha, [data-datadome], iframe[src*="datadome"], iframe[title*="DataDome" i]')) ||
+      /datadome|verifying your browser|security check to continue|enable javascript and cookies/.test(lower);
     const captcha_detected =
+      datadome_detected ||
       Boolean(document.querySelector('.g-recaptcha, .h-captcha, .cf-turnstile, iframe[src*="recaptcha"], iframe[src*="hcaptcha"], iframe[src*="turnstile"]')) ||
       /verify you are human|i'?m not a robot|confirm you are human/.test(lower);
     const stepSections = document.querySelectorAll('[data-step]').length;
@@ -285,6 +289,7 @@ async function analysePage(page) {
       upload_selectors: Array.from(new Set(upload_selectors)).slice(0, 3),
       login_required,
       captcha_detected,
+      datadome_detected,
       multi_step,
       step_label: stepText || null,
       body_text: bodyText,
@@ -325,6 +330,7 @@ async function analysePage(page) {
     upload_selectors: data.upload_selectors,
     login_required: data.login_required,
     captcha_detected: data.captcha_detected,
+    datadome_detected: data.datadome_detected,
     multi_step: data.multi_step,
     step_label: data.step_label,
     body_text: data.body_text,
@@ -334,6 +340,7 @@ async function analysePage(page) {
       meta_ats: data.meta_ats,
       heading: data.heading,
       hostname,
+      challenge_type: data.datadome_detected ? 'datadome' : data.captcha_detected ? 'captcha' : null,
     },
   };
 }
@@ -558,7 +565,7 @@ async function handle(req, res) {
     return json(res, 200, { session_id: session.id, page });
   }
 
-  const match = pathname.match(/^\/sessions\/([A-Za-z0-9_-]+)\/(analyze|fill|click|submit|screenshot|close)$/);
+  const match = pathname.match(/^\/sessions\/([A-Za-z0-9_-]+)\/(analyze|fill|click|submit|screenshot|close|navigate)$/);
   if (match) {
     const session = sessionOr404(res, match[1]);
     if (!session) return undefined;
@@ -693,6 +700,18 @@ async function handle(req, res) {
         blocked_reason: null,
         raw: evidence,
       });
+    }
+
+    if (action === 'navigate') {
+      const target = safeHttpUrl(body.url);
+      if (!target) return json(res, 400, { error: 'Only http/https URLs are allowed' });
+      try {
+        await session.page.goto(target, { waitUntil: 'domcontentloaded', timeout: 45000 });
+        await session.page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+      } catch (err) {
+        return json(res, 200, { ok: false, error: String(err.message || err).slice(0, 300), page: await analysePage(session.page) });
+      }
+      return json(res, 200, { ok: true, page: await analysePage(session.page) });
     }
 
     if (action === 'screenshot') {

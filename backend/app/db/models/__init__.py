@@ -68,5 +68,7 @@ from .agent import (
     AgentQuestion,
     AgentSession,
     AgentSettings,
+    AgentSubmissionRegistry,
     AgentWorkerRun,
+    AgentAssistedItem,
 )

@@ -300,6 +300,14 @@ export function AgentDashboard() {
         description="Reads your Google Sheets queue, fills job applications with verified facts, submits eligible ones and stops for you whenever a human decision is required. Nothing is fabricated and no CAPTCHA is bypassed."
       />
 
+      <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        CAPTCHA, DataDome or login-blocked applications are handled in the{" "}
+        <a className="font-medium underline" href="/agent/assisted">
+          human-assisted queue
+        </a>
+        : complete the check in Chrome, then resume, preview the verified answers and submit.
+      </div>
+
       {error ? <ErrorBanner message={error} /> : null}
       {notice ? (
         <div role="status" className="mb-4 min-w-0 break-words rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">

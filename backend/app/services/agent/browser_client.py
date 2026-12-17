@@ -52,6 +52,8 @@ class BrowserClientProtocol(Protocol):
         self, session_id: str, *, selector: Optional[str] = None, text: Optional[str] = None
     ) -> Dict[str, Any]: ...
 
+    def navigate(self, session_id: str, url: str) -> Dict[str, Any]: ...
+
     def close(self, session_id: str) -> None: ...
 
 
@@ -174,6 +176,17 @@ class BrowserClient:
             "ok": bool(data.get("ok")),
             "error": data.get("error"),
             "clicked": data.get("clicked"),
+            "page": PageAnalysis.from_dict(page) if page else None,
+        }
+
+    def navigate(self, session_id: str, url: str) -> Dict[str, Any]:
+        """Navigate the existing session (used when a human completes a check and
+        the assistant must re-read the page). Only http/https is allowed."""
+        data = self._request("POST", f"/sessions/{session_id}/navigate", json={"url": url})
+        page = data.get("page")
+        return {
+            "ok": bool(data.get("ok")),
+            "error": data.get("error"),
             "page": PageAnalysis.from_dict(page) if page else None,
         }
 

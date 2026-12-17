@@ -310,3 +310,78 @@ class AgentAtsProfile(Base):
     notes = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), server_onupdate=func.now())
+
+
+class AgentAssistedItem(Base):
+    """Human-assisted application queue item (Phase 5 workflow).
+
+    Portal-blocked applications are tracked separately from the fully autonomous
+    queue: a human completes CAPTCHA/DataDome/login, then the assistant re-checks
+    the page, previews verified answers and submits only when every gate passes.
+    """
+
+    __tablename__ = "agent_assisted_items"
+    __table_args__ = (
+        UniqueConstraint("user_id", "idempotency_key", name="uq_assisted_user_idem"),
+    )
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    external_id = Column(String(128), nullable=True, index=True)
+    company = Column(String(512), nullable=True)
+    title = Column(String(512), nullable=True)
+    url = Column(String(2048), nullable=False)
+    portal_type = Column(String(64), nullable=False, default="generic")
+    match_score = Column(Float, nullable=True)
+    status = Column(String(40), nullable=False, default="blocked", index=True)
+    # blocked | paused_human | ready | prepared | awaiting_input | submitting |
+    # submitted | verified | uncertain | manual_followup | failed | skipped
+    required_action = Column(String(255), nullable=True)
+    blocked_reason_code = Column(String(64), nullable=True)  # captcha | datadome | login | unknown_fact | missing_info
+    prepared_answers_json = Column(Text, nullable=True)
+    missing_information_json = Column(Text, nullable=True)
+    browser_session_id = Column(String(128), nullable=True)
+    verification_status = Column(String(32), nullable=False, default="unverified")
+    # unverified | submitted_unverified | verified | uncertain | manual_followup
+    application_reference = Column(String(512), nullable=True)
+    submitted_at = Column(DateTime(timezone=True), nullable=True)
+    verified_at = Column(DateTime(timezone=True), nullable=True)
+    evidence_path = Column(String(1024), nullable=True)
+    evidence_sha256 = Column(String(64), nullable=True)
+    idempotency_key = Column(String(256), nullable=False)
+    manual_followup = Column(Boolean, nullable=False, default=False)
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), server_onupdate=func.now())
+
+
+class AgentSubmissionRegistry(Base):
+    """Idempotent record of submission attempts and independent verification.
+
+    One row per attempt key. A submission only counts when this row reaches
+    ``verified``; ``uncertain`` rows block automatic retries forever.
+    """
+
+    __tablename__ = "agent_submission_registry"
+    __table_args__ = (
+        UniqueConstraint("user_id", "idempotency_key", name="uq_registry_user_idem"),
+    )
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    assisted_item_id = Column(Integer, ForeignKey("agent_assisted_items.id", ondelete="SET NULL"), nullable=True, index=True)
+    idempotency_key = Column(String(256), nullable=False, index=True)
+    portal_type = Column(String(64), nullable=True)
+    company = Column(String(512), nullable=True)
+    title = Column(String(512), nullable=True)
+    status = Column(String(32), nullable=False, default="attempted", index=True)
+    # attempted | submitted | verified | uncertain | blocked | manual_followup
+    application_reference = Column(String(512), nullable=True)
+    evidence_path = Column(String(1024), nullable=True)
+    evidence_sha256 = Column(String(64), nullable=True)
+    notes = Column(Text, nullable=True)
+    attempted_at = Column(DateTime(timezone=True), server_default=func.now())
+    submitted_at = Column(DateTime(timezone=True), nullable=True)
+    verified_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), server_onupdate=func.now())

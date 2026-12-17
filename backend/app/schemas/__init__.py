@@ -97,3 +97,13 @@ from .agent import (  # noqa: E402,F401
     SheetsSpreadsheetIn,
     WorkerActionOut,
 )
+
+# Phase 5 - human-assisted application execution
+from .assisted import (  # noqa: E402,F401
+    AssistedActionOut,
+    AssistedFollowupIn,
+    AssistedImportIn,
+    AssistedImportRow,
+    AssistedPauseIn,
+    AssistedSeedFixturesIn,
+)

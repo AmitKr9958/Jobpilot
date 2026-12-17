@@ -59,7 +59,7 @@ function Stop-ByPort($port, $label) {
     $procId = $conn.OwningProcess
     $proc = Get-CimInstance Win32_Process -Filter "ProcessId = $procId" -ErrorAction SilentlyContinue
     $cmd = if ($proc) { [string]$proc.CommandLine } else { "" }
-    if ($cmd -and ($cmd -match "jobpilot-pro" -or $cmd -match "agent\\browser-service" -or $cmd -match "agent/browser-service" -or $cmd -match "uvicorn")) {
+    if ($cmd -and ($cmd -match "jobpilot-pro" -or $cmd -match "agent\\browser-service" -or $cmd -match "agent/browser-service" -or $cmd -match "agent\\mock-ats-server" -or $cmd -match "agent/mock-ats-server" -or $cmd -match "uvicorn")) {
         try {
             Stop-Process -Id $procId -Force -ErrorAction Stop
             Write-Step "$label stopped (pid $procId on :$port)"
