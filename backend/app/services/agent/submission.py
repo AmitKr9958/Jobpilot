@@ -220,8 +220,10 @@ def validate_application(
     ):
         blockers.append("Daily submission limit reached")
 
-    if not settings_row.auto_submit:
-        warnings.append("auto_submit is disabled; the application will stop before submission")
+    if not (settings_row.auto_submit and settings_row.auto_submit_confirmed_at):
+        warnings.append(
+            "auto_submit is disabled or not user-confirmed; the application will stop before submission"
+        )
 
     # Factual sanity: nothing in an approved answer may contain obvious placeholders.
     for answer in answers.values():

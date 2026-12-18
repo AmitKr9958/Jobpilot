@@ -59,6 +59,7 @@ interface SheetsStatus {
 
 interface AgentSettings {
   auto_submit: boolean;
+  auto_submit_confirmed?: boolean;
   headless: boolean;
   ai_model?: string | null;
   max_attempts: number;
@@ -431,7 +432,8 @@ export function AgentDashboard() {
             Process one job now
           </button>
           <span className="text-xs text-slate-500">
-            One application at a time. Automatic submission is {status?.settings.auto_submit ? "ON" : "OFF"}.
+            One application at a time. Automatic submission is{" "}
+            {status?.settings.auto_submit && status.settings.auto_submit_confirmed !== false ? "ON" : "OFF"}.
           </span>
         </div>
       </Card>
@@ -533,7 +535,7 @@ export function AgentDashboard() {
                   aria-label="Automatic submission"
                   type="checkbox"
                   className="mt-1"
-                  checked={status.settings.auto_submit}
+                  checked={status.settings.auto_submit && status.settings.auto_submit_confirmed !== false}
                   onChange={(event) => void act("auto-submit", "/api/v1/agent/settings", { auto_submit: event.target.checked }, "PUT")}
                 />
                 <span>

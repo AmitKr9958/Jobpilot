@@ -729,9 +729,15 @@ def process_job(
             summary.update(status=job.status, blockers=["paused"])
             return summary
 
-        if not settings_row.auto_submit:
+        # Fail closed: submission needs both the flag and proof of a deliberate
+        # opt-in. A restored pre-4.0.1 backup has auto_submit=true with NULL
+        # confirmation, and must not submit.
+        if not (settings_row.auto_submit and settings_row.auto_submit_confirmed_at):
             application.status = "ready_to_submit"
-            queue.release_job(db, job, JOB_READY, error="auto_submit disabled — manual submit required")
+            queue.release_job(
+                db, job, JOB_READY,
+                error="auto_submit not user-confirmed — manual submit required",
+            )
             submission.record_activity(
                 db, user_id, "ready_to_submit",
                 "Application filled and validated; waiting for manual submission (auto_submit is off)",

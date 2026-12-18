@@ -28,6 +28,7 @@ def _now() -> datetime:
 def settings_to_dict(row: models.AgentSettings) -> Dict[str, Any]:
     return {
         "auto_submit": bool(row.auto_submit),
+        "auto_submit_confirmed": bool(row.auto_submit and row.auto_submit_confirmed_at),
         "paused": bool(row.paused),
         "pause_reason": row.pause_reason,
         "emergency_stop": bool(row.emergency_stop),
@@ -135,7 +136,14 @@ def update_settings(db: Session, user_id: int, payload: Dict[str, Any]) -> model
     allowed_ints = {"max_attempts", "daily_submission_limit", "browser_timeout_seconds"}
     for key in allowed_bools:
         if key in payload and payload[key] is not None:
-            setattr(row, key, bool(payload[key]))
+            if key == "auto_submit":
+                enabled = bool(payload[key])
+                # Record the deliberate opt-in. Clearing it on disable means a
+                # later restore of this row cannot silently re-enable submission.
+                row.auto_submit = enabled
+                row.auto_submit_confirmed_at = _now() if enabled else None
+            else:
+                setattr(row, key, bool(payload[key]))
     for key in allowed_ints:
         if key in payload and payload[key] is not None:
             value = int(payload[key])

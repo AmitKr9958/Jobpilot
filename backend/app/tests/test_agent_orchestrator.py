@@ -9,6 +9,7 @@ CI and prove the orchestration independently of those integrations.
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 import pytest
@@ -424,6 +425,7 @@ def test_worker_submits_once_and_records_confirmation(client, test_db, fake_scre
             settings_row = models.AgentSettings(user_id=user_id)
             session.add(settings_row)
         settings_row.auto_submit = True
+        settings_row.auto_submit_confirmed_at = datetime.now(timezone.utc)
         session.commit()
         result = worker.run_once(session, user_id, browser=browser)
         assert result["processed"] == 1, result
@@ -469,6 +471,42 @@ def test_worker_stops_before_submit_when_auto_submit_disabled(client, test_db, f
         job = session.get(models.AgentJob, job_id)
         assert job.status == "ready_to_submit", (job.status, job.last_error)
         assert "submit" not in browser.calls
+    finally:
+        session.close()
+
+
+def test_worker_refuses_legacy_unconfirmed_auto_submit(client, test_db, fake_screening, monkeypatch):
+    """A restored pre-4.0.1 backup has auto_submit=true but no confirmation.
+
+    The worker must treat that as manual-only: truthy flag, no consent, no submit.
+    """
+    from backend.app import models
+
+    user_id = _seed_profile(test_db)
+    job_id = _add_job(test_db, user_id)
+    browser = FakeBrowser(page=_page_with(_standard_fields()))
+    monkeypatch.setattr(
+        "backend.app.services.agent.knowledge.approved_fact_map",
+        lambda db, uid: {
+            "personal.full_name": "Priya Nair",
+            "contact.email": "priya@example.com",
+            "personal.location": "Noida, India",
+        },
+    )
+
+    session = test_db()
+    try:
+        settings_row = queue.get_settings(session, user_id)
+        settings_row.auto_submit = True
+        settings_row.auto_submit_confirmed_at = None
+        session.commit()
+
+        worker.run_once(session, user_id, browser=browser)
+
+        job = session.get(models.AgentJob, job_id)
+        assert job.status == "ready_to_submit", (job.status, job.last_error)
+        assert "submit" not in browser.calls
+        assert browser.submit_authorized is None
     finally:
         session.close()
 
@@ -672,6 +710,24 @@ def test_agent_api_settings_roundtrip(client):
     assert updated.json()["max_attempts"] == 2
 
 
+def test_auto_submit_toggle_records_explicit_confirmation(client):
+    """Enabling auto-submit through the API is the only way to get consent.
+
+    Disabling clears the confirmation, so a later restore cannot resurrect it.
+    """
+    headers = _auth(client, "auto-submit-consent@example.com")
+
+    enabled = client.put("/api/v1/agent/settings", headers=headers, json={"auto_submit": True})
+    assert enabled.status_code == 200, enabled.text
+    assert enabled.json()["auto_submit"] is True
+    assert enabled.json()["auto_submit_confirmed"] is True
+
+    disabled = client.put("/api/v1/agent/settings", headers=headers, json={"auto_submit": False})
+    assert disabled.status_code == 200
+    assert disabled.json()["auto_submit"] is False
+    assert disabled.json()["auto_submit_confirmed"] is False
+
+
 def test_agent_job_api_and_retry(client):
     headers = _auth(client, "agent-job-api@example.com")
     created = client.post(
@@ -708,3 +764,4 @@ def test_new_agent_settings_default_to_manual_submit(client):
     resp = client.get("/api/v1/agent/settings", headers=headers)
     assert resp.status_code == 200, resp.text
     assert resp.json()["auto_submit"] is False
+    assert resp.json()["auto_submit_confirmed"] is False

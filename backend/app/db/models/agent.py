@@ -57,6 +57,10 @@ class AgentSettings(Base):
     # submit path. Verified in the 2026-12-18 validation run; see
     # docs/VALIDATION_REPORT_2026-12-18.md.
     auto_submit = Column(Boolean, nullable=False, default=False)
+    # Proof that auto_submit was turned on *by a deliberate user action*, not by
+    # restoring a pre-4.0.1 backup. A row with auto_submit=true and NULL here is
+    # legacy/restored state and must fail closed. See the 5.0 safety guard.
+    auto_submit_confirmed_at = Column(DateTime(timezone=True), nullable=True)
     paused = Column(Boolean, nullable=False, default=False)
     emergency_stop = Column(Boolean, nullable=False, default=False)
     pause_reason = Column(String(500), nullable=True)
