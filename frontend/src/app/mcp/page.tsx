@@ -44,6 +44,12 @@ const GROUPS: { title: string; blurb: string; tools: { name: string; detail: str
       { name: "save_job", detail: "save to the tracker", writes: true },
       { name: "get_profile", detail: "the verified profile autofill uses" },
       { name: "dashboard", detail: "application funnel and conversion" },
+      { name: "get_job_details", detail: "full job record by id" },
+      { name: "get_saved_jobs", detail: "jobs saved to the tracker" },
+      { name: "get_application_status", detail: "one application record" },
+      { name: "get_application_history", detail: "append-only status events" },
+      { name: "get_skills_gap", detail: "matched vs missing skills for a job" },
+      { name: "get_system_health", detail: "backend health and readiness" },
     ],
   },
   {
@@ -53,6 +59,15 @@ const GROUPS: { title: string; blurb: string; tools: { name: string; detail: str
       { name: "parse_resume_file", detail: "upload a PDF/DOCX/TXT by path", writes: true },
       { name: "parse_resume_text", detail: "parse resume text pasted in chat", writes: true },
       { name: "tailor_resume", detail: "per-job version via the configured local model", writes: true },
+      { name: "create_profile_from_resume", detail: "parse → skills → profile (never invents a name)", writes: true },
+    ],
+  },
+  {
+    title: "AI drafting",
+    blurb: "Grounded in verified facts; missing facts come back as questions.",
+    tools: [
+      { name: "generate_screening_answer", detail: "answer application questions with evidence" },
+      { name: "generate_cover_letter", detail: "company-specific letter from the local model" },
     ],
   },
 ];
@@ -118,7 +133,7 @@ export default function McpPage() {
             <li>Runs against 127.0.0.1 only. No telemetry, no paid provider.</li>
           </ul>
           <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
-            <Plug className="h-4 w-4" /> 15 tools
+            <Plug className="h-4 w-4" /> 24 tools
           </div>
         </Card>
       </div>

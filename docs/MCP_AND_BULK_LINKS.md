@@ -41,6 +41,15 @@ with the standard library only, and is tested by launching it as a real subproce
 | `dashboard` | no | yes | application funnel + conversion metrics |
 | `parse_resume_file` | yes | yes | upload a local PDF/DOCX by path; scanned PDFs stay empty, never invented |
 | `tailor_resume` | yes | yes | per-job resume version from a stored resume + stored job, via the local model |
+| `get_job_details` | no | yes | full job record by id |
+| `get_saved_jobs` | no | yes | saved jobs (pagination unwrapped) |
+| `get_application_status` | no | yes | one application record |
+| `get_application_history` | no | yes | append-only status events |
+| `get_skills_gap` | no | yes | matched vs missing skills (top recommendation if no id) |
+| `generate_screening_answer` | no | yes | evidence-grounded screening drafts; missing facts become questions |
+| `generate_cover_letter` | no | yes | company-specific letter via the configured model |
+| `create_profile_from_resume` | yes | yes | parse → skills → optional profile (never invents a name) |
+| `get_system_health` | no | yes | backend health + readiness |
 
 The server never calls the submit endpoint. CAPTCHA/DataDome/login walls are reported, not bypassed.
 
@@ -175,7 +184,7 @@ The token is read per request from `JOBPILOT_TOKEN_FILE` (`jobpilot-pro\tmp\mcp-
 short-lived JWT never has to live in harness config and can be refreshed by rewriting one file.
 `JOBPILOT_TOKEN` in the environment still wins when set.
 
-The web app also ships an **/mcp** page (nav → More → MCP Server) listing the 15 tools, the exact
+The web app also ships an **/mcp** page (nav → More → MCP Server) listing the 24 tools, the exact
 client configuration with a copy button, the safety guarantees, and the paste-links → open → review →
 submit loop. It is a static page, so it renders with no backend running.
 

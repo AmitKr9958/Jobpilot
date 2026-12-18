@@ -260,6 +260,144 @@ def _tool_tailor(arguments: Dict[str, Any]) -> Any:
     return http_json("POST", f"/api/v1/resumes/{resume_id}/optimize", payload)
 
 
+def _as_list(value: Any) -> list:
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return [str(v) for v in value]
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+            return [str(v) for v in parsed] if isinstance(parsed, list) else [value]
+        except json.JSONDecodeError:
+            return [part.strip() for part in value.split(",") if part.strip()]
+    return []
+
+
+def _tool_job_details(arguments: Dict[str, Any]) -> Any:
+    return http_json("GET", f"/api/v1/jobs/{int(arguments['job_id'])}")
+
+
+def _tool_saved_jobs(arguments: Dict[str, Any]) -> Any:
+    limit = max(1, min(int(arguments.get("limit") or 25), 200))
+    data = http_json("GET", f"/api/v1/saved-jobs?page=1&page_size={limit}")
+    items = data.get("items", data) if isinstance(data, dict) else data
+    return {"count": len(items or []), "saved_jobs": items}
+
+
+def _tool_application_status(arguments: Dict[str, Any]) -> Any:
+    return http_json("GET", f"/api/v1/applications/{int(arguments['application_id'])}")
+
+
+def _tool_application_history(arguments: Dict[str, Any]) -> Any:
+    events = http_json("GET", f"/api/v1/applications/{int(arguments['application_id'])}/events")
+    return {"count": len(events or []), "events": events}
+
+
+def _tool_system_health(_: Dict[str, Any]) -> Any:
+    health = http_json("GET", "/api/v1/health")
+    try:
+        ready = http_json("GET", "/api/v1/ready")
+    except Exception:  # noqa: BLE001 - /ready may not exist on every build
+        ready = {"available": False}
+    return {"health": health, "readiness": ready}
+
+
+def _tool_skills_gap(arguments: Dict[str, Any]) -> Any:
+    job_id = arguments.get("job_id")
+    if job_id is None:
+        jobs = http_json("GET", "/api/v1/jobs/recommended")
+        if not jobs:
+            return {"job_id": None, "matched": [], "missing": [], "detail": "no recommended jobs"}
+        job_id = jobs[0].get("id")
+    match = http_json("GET", f"/api/v1/jobs/{int(job_id)}/match")
+    subscores = match.get("subscores") or {}
+    matched = _as_list(match.get("matched_skills") or match.get("skills_matched") or subscores.get("skills_matched"))
+    missing = _as_list(match.get("missing_skills") or match.get("skills_missing") or subscores.get("skills_missing"))
+    return {"job_id": int(job_id), "matched": matched, "missing": missing, "score": match.get("score") or match.get("match_score")}
+
+
+def _tool_generate_screening(arguments: Dict[str, Any]) -> Any:
+    job_id = int(arguments["job_id"])
+    job = http_json("GET", f"/api/v1/jobs/{job_id}")
+    questions = _as_list(arguments.get("questions"))
+    if not questions:
+        rows = http_json("GET", f"/api/v1/screening/{job_id}")
+        questions = [q.get("question") or q.get("text") or "" for q in (rows or [])]
+        questions = [q for q in questions if q][:25]
+    payload = {
+        "job_title": job.get("title") or "",
+        "job_description": job.get("description") or "",
+        "profile": {},
+        "questions": questions,
+        "hosted_consent": False,
+    }
+    return http_json("POST", f"/api/v1/screening/{job_id}/draft-answers", payload)
+
+
+def _tool_generate_cover_letter(arguments: Dict[str, Any]) -> Any:
+    job_id = int(arguments["job_id"])
+    job = http_json("GET", f"/api/v1/jobs/{job_id}")
+    payload = {
+        "job_title": job.get("title") or "",
+        "job_description": job.get("description") or "",
+        "company_summary": (job.get("company") or None),
+        "profile": {},
+        "hosted_consent": False,
+    }
+    return http_json("POST", f"/api/v1/cover-letters/{job_id}/generate", payload)
+
+
+def _tool_create_profile_from_resume(arguments: Dict[str, Any]) -> Any:
+    """Upload/parse a resume, then apply the parsed facts to the profile.
+
+    Only parsed facts are written. A profile update is skipped unless the caller
+    supplies the candidate's full name, because the API requires it and the
+    parser is not allowed to invent one.
+    """
+    text = arguments.get("text")
+    path = arguments.get("path")
+    if text:
+        uploaded = _tool_parse_resume_text({"text": text})
+    elif path:
+        uploaded = _tool_parse_resume(path)
+    else:
+        raise RuntimeError("provide either 'path' or 'text'")
+
+    resume_id = int(uploaded["id"])
+    resume = http_json("GET", f"/api/v1/resumes/{resume_id}")
+    skills = _as_list(resume.get("skills"))[:25]
+    summary = (resume.get("summary") or "")[:5000]
+
+    applied = {"skills": 0, "profile": False}
+    existing = http_json("GET", "/api/v1/users/me/skills?page_size=100")
+    existing_names = {s.get("name", "").lower() for s in (existing.get("items", []) if isinstance(existing, dict) else [])}
+    for name in skills:
+        if name.lower() in existing_names:
+            continue
+        try:
+            http_json("POST", "/api/v1/users/me/skills", {"name": name[:80]})
+            applied["skills"] += 1
+        except Exception:  # noqa: BLE001 - a duplicate skill must not abort the import
+            continue
+
+    full_name = str(arguments.get("full_name") or "").strip()
+    if full_name:
+        profile = {"full_name": full_name[:200]}
+        if summary:
+            profile["bio_summary"] = summary
+        http_json("PUT", "/api/v1/users/me/profile", profile)
+        applied["profile"] = True
+
+    recommended = http_json("GET", "/api/v1/jobs/recommended")
+    return {
+        "resume_id": resume_id,
+        "applied": applied,
+        "profile_update_skipped_reason": None if applied["profile"] else "full_name not provided",
+        "top_matches": (recommended or [])[:5],
+    }
+
+
 TOOLS: list[dict[str, Any]] = [
     {
         "name": "parse_links",
@@ -400,6 +538,65 @@ TOOLS: list[dict[str, Any]] = [
             "required": ["resume_id", "job_id"],
         },
     },
+    {
+        "name": "get_job_details",
+        "description": "Full job record by id (description, requirements, source URL, salary where stated).",
+        "inputSchema": {"type": "object", "properties": {"job_id": {"type": "integer"}}, "required": ["job_id"]},
+    },
+    {
+        "name": "get_saved_jobs",
+        "description": "Jobs the signed-in user has saved to the tracker.",
+        "inputSchema": {"type": "object", "properties": {"limit": {"type": "integer", "minimum": 1, "maximum": 200}}},
+    },
+    {
+        "name": "get_application_status",
+        "description": "One application record, with its current status and history summary.",
+        "inputSchema": {"type": "object", "properties": {"application_id": {"type": "integer"}}, "required": ["application_id"]},
+    },
+    {
+        "name": "get_application_history",
+        "description": "Append-only status events for one application.",
+        "inputSchema": {"type": "object", "properties": {"application_id": {"type": "integer"}}, "required": ["application_id"]},
+    },
+    {
+        "name": "get_skills_gap",
+        "description": "Matched vs missing skills for a job (or the top recommendation when no job id is given).",
+        "inputSchema": {"type": "object", "properties": {"job_id": {"type": "integer"}}},
+    },
+    {
+        "name": "generate_screening_answer",
+        "description": "Draft screening answers from verified profile facts for one job. Missing facts must come back as questions, not inventions.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "job_id": {"type": "integer"},
+                "questions": {"type": "array", "items": {"type": "string"}},
+            },
+            "required": ["job_id"],
+        },
+    },
+    {
+        "name": "generate_cover_letter",
+        "description": "Draft a company-specific cover letter for one stored job using the configured local model.",
+        "inputSchema": {"type": "object", "properties": {"job_id": {"type": "integer"}}, "required": ["job_id"]},
+    },
+    {
+        "name": "create_profile_from_resume",
+        "description": "Parse a resume (path or pasted text), add its skills to the profile, optionally set the profile when full_name is supplied, and return top matches. Never invents a name.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string"},
+                "text": {"type": "string"},
+                "full_name": {"type": "string"},
+            },
+        },
+    },
+    {
+        "name": "get_system_health",
+        "description": "Backend health and readiness, for agent-side monitoring.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
 ]
 
 HANDLERS = {
@@ -418,6 +615,15 @@ HANDLERS = {
     "parse_resume_file": _tool_parse_resume,
     "parse_resume_text": _tool_parse_resume_text,
     "tailor_resume": _tool_tailor,
+    "get_job_details": _tool_job_details,
+    "get_saved_jobs": _tool_saved_jobs,
+    "get_application_status": _tool_application_status,
+    "get_application_history": _tool_application_history,
+    "get_skills_gap": _tool_skills_gap,
+    "generate_screening_answer": _tool_generate_screening,
+    "generate_cover_letter": _tool_generate_cover_letter,
+    "create_profile_from_resume": _tool_create_profile_from_resume,
+    "get_system_health": _tool_system_health,
 }
 
 

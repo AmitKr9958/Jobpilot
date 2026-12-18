@@ -80,6 +80,9 @@ def test_initialize_handshake_and_tool_discovery():
             "parse_links", "queue_links", "list_queue", "queue_counts", "open_next", "preview_item",
             "search_jobs", "recommended_jobs", "match_score", "save_job", "get_profile",
             "dashboard", "parse_resume_file", "parse_resume_text", "tailor_resume",
+            "get_job_details", "get_saved_jobs", "get_application_status",
+            "get_application_history", "get_skills_gap", "generate_screening_answer",
+            "generate_cover_letter", "create_profile_from_resume", "get_system_health",
         } <= names
         for tool in tools:
             assert tool["inputSchema"]["type"] == "object"
@@ -255,3 +258,72 @@ def test_resume_text_is_uploaded_as_a_txt_file():
     assert captured["filename"].endswith(".txt")
     assert captured["content_type"] == "text/plain"
     assert b"Power BI" in captured["content"]
+
+
+def test_saved_jobs_unwraps_pagination():
+    module = _load_server_module()
+    module.http_json = lambda method, path, payload=None: {
+        "items": [{"id": 1, "job_id": 2}], "total": 1, "page": 1, "page_size": 25,
+    }
+    result = module._tool_saved_jobs({"limit": 25})
+    assert result["count"] == 1
+    assert result["saved_jobs"][0]["job_id"] == 2
+
+
+def test_skills_gap_normalises_json_encoded_subscores():
+    module = _load_server_module()
+    module.http_json = lambda method, path, payload=None: {
+        "score": 71,
+        "subscores": {
+            "skills_matched": '["Power BI", "SQL"]',
+            "skills_missing": '["Kafka"]',
+        },
+    }
+    result = module._tool_skills_gap({"job_id": 5})
+    assert result["matched"] == ["Power BI", "SQL"]
+    assert result["missing"] == ["Kafka"]
+    assert result["score"] == 71
+
+
+def test_screening_answer_payload_uses_job_and_questions():
+    module = _load_server_module()
+    calls = []
+
+    def fake(method, path, payload=None):
+        calls.append((method, path, payload))
+        if path == "/api/v1/jobs/9":
+            return {"title": "BI Lead", "description": "Power BI and Fabric"}
+        return [{"question": "Why us?", "answer": "Because."}]
+
+    module.http_json = fake
+    module._tool_generate_screening({"job_id": 9, "questions": ["Why us?"]})
+
+    method, path, payload = calls[1]
+    assert (method, path) == ("POST", "/api/v1/screening/9/draft-answers")
+    assert payload["job_title"] == "BI Lead"
+    assert payload["questions"] == ["Why us?"]
+    assert payload["hosted_consent"] is False
+
+
+def test_create_profile_from_resume_never_invents_a_name():
+    module = _load_server_module()
+    calls = []
+
+    def fake(method, path, payload=None):
+        calls.append((method, path, payload))
+        if path.startswith("/api/v1/resumes/upload"):
+            return {"id": 3}
+        if path == "/api/v1/resumes/3":
+            return {"skills": '["Power BI"]', "summary": "BI lead"}
+        if path.startswith("/api/v1/users/me/skills"):
+            return {"items": []}
+        if path == "/api/v1/jobs/recommended":
+            return [{"id": 1, "title": "BI Lead"}]
+        return {}
+
+    module.http_json = fake
+    module._upload_resume = lambda filename, content, content_type: {"id": 3}
+    result = module._tool_create_profile_from_resume({"text": "x" * 60})
+
+    assert result["profile_update_skipped_reason"] == "full_name not provided"
+    assert not any(p == "/api/v1/users/me/profile" and m == "PUT" for m, p, _ in calls)
