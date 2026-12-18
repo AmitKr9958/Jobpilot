@@ -64,9 +64,9 @@ documented limitation · **Missing** = no implementation.
 | Assistant `/assistant`, Automation `/automation` | Existing |
 | Agent `/agent`, assisted queue `/agent/assisted` | Existing |
 | Bulk queue `/queue`, MCP `/mcp`, Operations `/ops`, Analytics `/analytics` | **New (5.0 workstream)** |
-| Skills gap page | **Missing** (MCP tool only) |
+| Skills gap page `/skills` | **New** — per-job covered/missing skills + most-requested gaps, from the deterministic matcher |
 | Admin/role-based administration | **Missing** (no admin UI; audit API is admin-only) |
-| Activity history page | **Missing** (activity exists in `/ops` raw + notifications) |
+| Activity history page `/activity` | **New** — append-only agent activity feed (`/agent/activity`) |
 | MCP settings page | **Partial** — `/mcp` documents connection, no credential management UI |
 | System settings | **Partial** — `/settings` covers AI; browser/extension settings are in the extension |
 

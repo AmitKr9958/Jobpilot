@@ -15,6 +15,7 @@ import {
   FileSignature,
   FileText,
   GitCompare,
+  History,
   LayoutDashboard,
   ListPlus,
   LogOut,
@@ -25,6 +26,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Target,
+  TrendingUp,
   UserRound,
   X,
 } from "lucide-react";
@@ -95,6 +97,8 @@ const navigationGroups: NavGroup[] = [
       { href: "/mcp", label: "MCP Server", icon: Plug },
       { href: "/ops", label: "Operations", icon: Activity },
       { href: "/queue", label: "Bulk apply queue", icon: ListPlus },
+      { href: "/skills", label: "Skills gap", icon: TrendingUp },
+      { href: "/activity", label: "Activity", icon: History },
     ],
   },
 ];
