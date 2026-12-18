@@ -1,4 +1,4 @@
-﻿# Release Notes â€” JobPilot Pro 5.0
+# Release Notes â€” JobPilot Pro 5.0
 
 **Status:** local release candidate Â· **Recommended version:** `5.0.0` Â· **No tag, no push, no deployment**
 **Date:** 2026-12-18 Â· **Base:** 4.0.0 (`fa3afec`) â†’ validated at `250f215`
@@ -53,7 +53,7 @@
 
 ```powershell
 # 1. backup (do not skip)
-cd C:\Users\amitk\jobpilot-pro
+cd D:\jobpilot-pro
 & "C:\Program Files\PostgreSQL\17\bin\pg_dump.exe" ... -Fc -f backups\pre-5.0.dump
 
 # 2. migrate (additive, reversible)

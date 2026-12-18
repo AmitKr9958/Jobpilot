@@ -7,7 +7,7 @@ Last full run: **2026-12-05** (after all code edits on branch `feature/productio
 ## 1. Backend Unit & Security Tests
 
 ```powershell
-cd C:\Users\amitk\jobpilot-pro\backend
+cd D:\jobpilot-pro\backend
 .\.venv\Scripts\python.exe -m pytest app/tests -q
 ```
 
@@ -20,7 +20,7 @@ cd C:\Users\amitk\jobpilot-pro\backend
 ## 2. PostgreSQL 17 Integration & Clean Migration Drills
 
 ```powershell
-cd C:\Users\amitk\jobpilot-pro\backend
+cd D:\jobpilot-pro\backend
 $env:RUN_POSTGRES_TESTS="1"
 # Set DATABASE_URL to local *_test PostgreSQL instance
 .\.venv\Scripts\python.exe -m pytest app/tests/test_postgres_integration.py -q
@@ -36,7 +36,7 @@ $env:RUN_POSTGRES_TESTS="1"
 ## 3. Live Ollama & Local Companion Bridge Tests
 
 ```powershell
-cd C:\Users\amitk\jobpilot-pro\backend
+cd D:\jobpilot-pro\backend
 $env:RUN_AI_LIVE="1"
 $env:AI_TIMEOUT_SECONDS="180"
 .\.venv\Scripts\python.exe -m pytest app/tests/test_ai_live.py -v -s
@@ -50,7 +50,7 @@ $env:AI_TIMEOUT_SECONDS="180"
 ## 4. Frontend & Chrome Extension Verification
 
 ```powershell
-cd C:\Users\amitk\jobpilot-pro\frontend
+cd D:\jobpilot-pro\frontend
 npm.cmd run lint
 npm.cmd run build
 npm.cmd audit --audit-level=high
@@ -59,7 +59,7 @@ npm.cmd audit --audit-level=high
 - **Observed Frontend:** `tsc --noEmit` exit `0`, `next build` (`10` routes with Tailwind v4 PostCSS active), `npm audit` `0` vulnerabilities.
 
 ```powershell
-cd C:\Users\amitk\jobpilot-pro\apps\extension
+cd D:\jobpilot-pro\apps\extension
 npm.cmd run build
 ..\..\node_modules\.bin\tsc.cmd --noEmit
 npm.cmd audit --audit-level=high

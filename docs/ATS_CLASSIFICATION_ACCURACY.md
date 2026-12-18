@@ -51,7 +51,7 @@ Workday was **not scored**: the public tenant returned an empty JS shell (no hyd
 ## 4. Reproduce
 
 ```powershell
-cd C:\Users\amitk\jobpilot-pro
+cd D:\jobpilot-pro
 node scripts/ats_accuracy.mjs
 ```
 
