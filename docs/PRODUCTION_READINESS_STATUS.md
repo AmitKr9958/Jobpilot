@@ -1,6 +1,6 @@
-# Production Readiness — JobPilot Pro 5.0
+﻿# Production Readiness â€” JobPilot Pro 5.0
 
-**Updated:** 2026-12-18 · **Branch:** `feature/links-and-mcp` · **HEAD:** see `git log -1`
+**Updated:** 2026-12-18 Â· **Branch:** `feature/links-and-mcp` Â· **HEAD:** see `git log -1`
 **Status:** local release candidate. **Not** validated for public hosting or multi-tenant use.
 Detailed evidence: `RELEASE_CANDIDATE_5.0.md`, `SECURITY_AUDIT.md`, `PERFORMANCE_BENCHMARK.md`.
 
@@ -10,9 +10,9 @@ Detailed evidence: `RELEASE_CANDIDATE_5.0.md`, `SECURITY_AUDIT.md`, `PERFORMANCE
 
 | Area | Result |
 |---|---|
-| Backend | **507 passed, 7 skipped** |
+| Backend | **511 passed, 7 skipped** |
 | Frontend | tsc + eslint clean; **32-page** build |
-| Extension | units 9/9 · 6/6 · 9/9; Chrome CDP **19 pass / 0 fail / 1 opt-in blocked** |
+| Extension | units 9/9 Â· 6/6 Â· 9/9; Chrome CDP **19 pass / 0 fail / 1 opt-in blocked** |
 | MCP | **24 tools**, stdio, JWT per request, no submit tool |
 | ATS classification | **P 0.933 / R 0.933 / F1 0.933** (Lever 1.00, Greenhouse 0.90, Ashby 0.90) |
 | AI screening | 67 contract assertions (71 with `RUN_AI_LIVE=1`); accuracy on unseen questions unmeasured |
@@ -44,4 +44,5 @@ Detailed evidence: `RELEASE_CANDIDATE_5.0.md`, `SECURITY_AUDIT.md`, `PERFORMANCE
 ## 5. Verdict
 
 **Safe to use locally with the agent worker** after reviewing any pre-existing `auto_submit=true`
-settings. **Not a production service** — no hosted deployment, no pen test, no CVE scan.
+settings. **Not a production service** â€” no hosted deployment, no pen test, no CVE scan.
+

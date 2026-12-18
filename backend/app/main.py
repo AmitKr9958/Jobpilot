@@ -25,6 +25,7 @@ from .api import (
     job_router, jobs_router, notification_router, resume_router,
     saved_jobs_router, screening_router, search_history_router, subscription_router,
     tasks_router, users_router, agent_router, assisted_router, links_router,
+    admin_router,
 )
 from .api.ai_config_router import router as ai_config_router
 from .services.ai_config import ProviderValidationError
@@ -204,6 +205,7 @@ app.include_router(tasks_router, prefix="/api/v1/tasks", tags=["Tasks"])
 app.include_router(agent_router, prefix="/api/v1", tags=["Autonomous Agent"])
 app.include_router(assisted_router, prefix="/api/v1", tags=["Human-Assisted Applications"])
 app.include_router(links_router, prefix="/api/v1", tags=["Application Links"])
+app.include_router(admin_router, prefix="/api/v1", tags=["Admin"])
 
 # Custom error payloads for a clean, documented API
 @app.exception_handler(security.PolicyViolation)

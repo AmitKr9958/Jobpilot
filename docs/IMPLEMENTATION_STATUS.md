@@ -65,7 +65,7 @@ documented limitation · **Missing** = no implementation.
 | Agent `/agent`, assisted queue `/agent/assisted` | Existing |
 | Bulk queue `/queue`, MCP `/mcp`, Operations `/ops`, Analytics `/analytics` | **New (5.0 workstream)** |
 | Skills gap page `/skills` | **New** — per-job covered/missing skills + most-requested gaps, from the deterministic matcher |
-| Admin/role-based administration | **Missing** (no admin UI; audit API is admin-only) |
+| Admin `/admin` | **New** — role-gated read-only overview (`/api/v1/admin/overview`); counts only, no user rows, no admin actions. User-management APIs remain out of scope. |
 | Activity history page `/activity` | **New** — append-only agent activity feed (`/agent/activity`) |
 | MCP settings page | **Partial** — `/mcp` documents connection, no credential management UI |
 | System settings | **Partial** — `/settings` covers AI; browser/extension settings are in the extension |

@@ -23,6 +23,7 @@ import {
   Plug,
   Search,
   Settings2,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Target,
@@ -99,6 +100,7 @@ const navigationGroups: NavGroup[] = [
       { href: "/queue", label: "Bulk apply queue", icon: ListPlus },
       { href: "/skills", label: "Skills gap", icon: TrendingUp },
       { href: "/activity", label: "Activity", icon: History },
+      { href: "/admin", label: "Administration", icon: ShieldCheck },
     ],
   },
 ];
