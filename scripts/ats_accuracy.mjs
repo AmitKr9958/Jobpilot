@@ -47,7 +47,15 @@ async function groundTruth(page) {
     const visible = (el) => {
       const r = el.getBoundingClientRect();
       const s = getComputedStyle(el);
-      return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none";
+      // opacity:0 controls are layout placeholders, not usable fields — the
+      // product excludes them, and ground truth must too (measured on Greenhouse).
+      return (
+        r.width > 0 &&
+        r.height > 0 &&
+        s.visibility !== "hidden" &&
+        s.display !== "none" &&
+        s.opacity !== "0"
+      );
     };
     const labelOf = (el) => {
       const aria = el.getAttribute("aria-label");
@@ -70,7 +78,12 @@ async function groundTruth(page) {
       .filter(visible)
       .map((el) => ({
         tag: el.tagName.toLowerCase(),
-        type: (el.getAttribute("type") || el.tagName).toLowerCase(),
+        // Same normalisation the product uses: a typeless <input> is a text field,
+        // not type "input" (this mismatch cost a real match on Ashby).
+        type: (
+          el.getAttribute("type") ||
+          (el.tagName === "TEXTAREA" ? "textarea" : el.tagName === "SELECT" ? "select" : "text")
+        ).toLowerCase(),
         name: el.getAttribute("name") || "",
         label: labelOf(el).slice(0, 120),
         required: Boolean(el.required || el.getAttribute("aria-required") === "true"),

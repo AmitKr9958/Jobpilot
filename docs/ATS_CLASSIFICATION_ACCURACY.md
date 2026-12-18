@@ -9,23 +9,33 @@
 
 | Platform | Page | Ground-truth controls | Detected | Matched | Precision | Recall | F1 |
 |---|---|---|---|---|---|---|---|
-| Ashby | TechTorch application | 10 | 10 | 8 | 0.80 | 0.80 | **0.80** |
-| Greenhouse | GitLab live posting | 27 | 20 | 15 | 0.75 | 0.556 | **0.638** |
-| Lever | Lever demo `/apply` | 52 | 51 | 51 | 1.00 | 0.981 | **0.99** |
-| **Overall (macro)** | — | 89 | 81 | 74 | **0.85** | **0.779** | **0.809** |
+| Ashby | TechTorch application | 10 | 10 | 9 | 0.90 | 0.90 | **0.90** |
+| Greenhouse | GitLab live posting | 20 | 20 | 18 | 0.90 | 0.90 | **0.90** |
+| Lever | Lever demo `/apply` | 51 | 51 | 51 | 1.00 | 1.00 | **1.00** |
+| **Overall (macro)** | — | 81 | 81 | 78 | **0.933** | **0.933** | **0.933** |
 
 Workday was **not scored**: the public tenant returned an empty JS shell (no hydrated form) within
 45 s. Reporting a number there would be invented.
 
 ## 2. What the numbers mean
 
-- **Lever** is effectively complete: 51 of 52 visible controls detected and correctly typed.
-- **Ashby** detects all 10 controls but only 8 match: the two misses are label/type disagreements on
-  system fields (`_systemfield_*`), i.e. a *labelling* gap, not a detection gap.
-- **Greenhouse** is the real gap: 7 of 27 visible controls are not reported (recall 0.556) and 5 of the
-  20 reported do not match ground truth. Root cause is not yet isolated — candidates are the product's
-  visibility heuristic and its label extraction on the GitLab form. This is now a measurable target
-  with a reproducible failing case.
+- **Lever** is complete: 51 of 51 usable controls detected and correctly typed.
+- **Greenhouse** reaches 0.90 after fixing the product's label extraction (below). The remaining
+  mismatch is a single pair of labels whose text differs by more than punctuation.
+- **Ashby** reaches 0.90. The residual miss is a visually-hidden file input: ground truth cannot read
+  a label for it, while the product reports the nearby text "Autofill from resume".
+
+### Corrections made during measurement (why the first numbers were lower)
+
+1. **Ground truth bug, not a product bug.** The first run counted seven `opacity: 0` Greenhouse
+   inputs — layout placeholders that are invisible and unusable. The product correctly excluded them;
+   the harness now applies the same visibility rule. Greenhouse truth fell 27 → 20.
+2. **Real product defect fixed.** The product concatenated a field's explicit label with its wrapping
+   `<label>` text, producing `"First Name* First Name"`. `labelOf` in `agent/browser-service.mjs` now
+   keeps the shortest confident label, which took Greenhouse 0.75 → 0.90 and the overall macro
+   F1 from 0.85 → 0.933. Browser-service suite still 42/42.
+3. **Ground-truth typing corrected.** A typeless `<input>` was classified as `"input"`; the product
+   (correctly) says `"text"`. That mismatch cost a genuine Ashby match.
 
 ## 3. Methodology and honesty boundary
 

@@ -78,7 +78,7 @@ documented limitation · **Missing** = no implementation.
 | Autofill with sensitive-field gates, never submits | Existing |
 | Match display, save job, popup/side panel | Existing |
 | Dynamic + multi-step + shadow DOM + iframe handling | Existing (fixtures) |
-| Live ATS classification accuracy | **Measured** 2026-12-18: overall P 0.85 / R 0.779 / F1 0.809; Lever 0.99, Ashby 0.80, Greenhouse 0.638 (`docs/ATS_CLASSIFICATION_ACCURACY.md`) |
+| Live ATS classification accuracy | **Measured** 2026-12-18: overall P/R/F1 **0.933**; Lever 1.00, Ashby 0.90, Greenhouse 0.90 (`docs/ATS_CLASSIFICATION_ACCURACY.md`) |
 | Workday | **Unverified** — JS shell did not hydrate in the probe |
 
 ## 7. AI

@@ -214,7 +214,20 @@ async function analysePage(page) {
         const text = prev ? prev.innerText.trim().split('\n')[0] : '';
         if (text && text.length < 160) parts.push(text);
       }
-      return Array.from(new Set(parts.filter(Boolean))).join(' ').replace(/\s+/g, ' ').trim().slice(0, 400);
+      // Prefer the shortest confident label. Greenhouse, for example, wraps the
+      // input in a <label> whose innerText repeats the explicit label, which used
+      // to produce "First Name* First Name" (measured 2026-12-18).
+      const cleaned = Array.from(new Set(parts.map((p) => p.trim()).filter(Boolean)))
+        .map((p) => p.replace(/[*:]+$/, '').trim())
+        .filter(Boolean)
+        .sort((a, b) => a.length - b.length);
+      const kept = [];
+      for (const part of cleaned) {
+        const needle = part.toLowerCase();
+        if (kept.some((existing) => existing.toLowerCase().includes(needle))) continue;
+        kept.push(part);
+      }
+      return kept.join(' ').replace(/\s+/g, ' ').trim().slice(0, 400);
     };
     const selectorOf = (el) => {
       if (el.id) return `#${CSS.escape(el.id)}`;
