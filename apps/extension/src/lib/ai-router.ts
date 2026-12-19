@@ -16,6 +16,7 @@ export const TASKS = [
   "resume_generation",
   "skill_gap_analysis",
   "cover_letter",
+  "screening_question",
   "screening_answer",
   "interview_prep",
   "career_assistant",

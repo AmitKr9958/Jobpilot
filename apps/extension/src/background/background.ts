@@ -159,6 +159,18 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       handleMapFields(message, sendResponse);
       return true;
 
+    case "JOBPILOT_DETECT_CAREER_PAGE":
+      forwardToContent(message, sendResponse);
+      return true;
+
+    case "JOBPILOT_EXTRACT_JOBS":
+      forwardToContent(message, sendResponse);
+      return true;
+
+    case "JOBPILOT_RUN_WORKFLOW":
+      forwardToContent(message, sendResponse);
+      return true;
+
     case "JOBPILOT_WORKFLOW_GET":
       handleWorkflowGet(sendResponse);
       return true;
@@ -1386,6 +1398,24 @@ function setupContextMenu() {
       title: "JobPilot Pro: Open dashboard",
       contexts: ["page"],
     });
+
+    chrome.contextMenus.create({
+      id: "jobpilot_career_page",
+      title: "JobPilot Pro: Find career page jobs",
+      contexts: ["page"],
+    });
+
+    chrome.contextMenus.create({
+      id: "jobpilot_career_extract",
+      title: "JobPilot Pro: Extract jobs from career page",
+      contexts: ["page"],
+    });
+
+    chrome.contextMenus.create({
+      id: "jobpilot_career_workflow",
+      title: "JobPilot Pro: Run career page workflow",
+      contexts: ["page"],
+    });
   });
 }
 
@@ -1414,6 +1444,39 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     case "jobpilot_open_dashboard":
       chrome.tabs.create({
         url: chrome.runtime.getURL("side_panel.html"),
+      });
+      break;
+
+    case "jobpilot_career_page":
+      chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+        if (tabs[0]) {
+          chrome.tabs.sendMessage(tabs[0].id!, {
+            type: "JOBPILOT_DETECT_CAREER_PAGE",
+            url: tab?.url,
+          });
+        }
+      });
+      break;
+
+    case "jobpilot_career_extract":
+      chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+        if (tabs[0]) {
+          chrome.tabs.sendMessage(tabs[0].id!, {
+            type: "JOBPILOT_EXTRACT_JOBS",
+            url: tab?.url,
+          });
+        }
+      });
+      break;
+
+    case "jobpilot_career_workflow":
+      chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+        if (tabs[0]) {
+          chrome.tabs.sendMessage(tabs[0].id!, {
+            type: "JOBPILOT_RUN_WORKFLOW",
+            url: tab?.url,
+          });
+        }
       });
       break;
   }

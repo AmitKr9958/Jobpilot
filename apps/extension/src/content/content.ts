@@ -14,6 +14,7 @@ import { detectPageContext, watchSPA } from "../lib/page-detector";
 import { matchedAdapters } from "../lib/ats-adapters";
 import { detectFormSteps, getNextAutofillAction } from "../lib/step-detector";
 import { parseResume } from "../lib/resume-parser";
+import { detectCareerPageAndJobs, extractJobListings, runCareerPageWorkflow } from "../lib/career-page-navigator";
 
 // Register content script entry point with Chrome
 console.log("[JobPilot Pro] Content script loaded");
@@ -306,6 +307,39 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
 
+  if (message.type === "JOBPILOT_DETECT_CAREER_PAGE") {
+    detectCareerPageAndJobs()
+      .then((result: any) => {
+        sendResponse({ type: "CAREER_PAGE_DETECTED", success: true, data: result });
+      })
+      .catch((error: any) => {
+        sendResponse({ type: "ERROR", error: error.message, success: false });
+      });
+    return true;
+  }
+
+  if (message.type === "JOBPILOT_EXTRACT_JOBS") {
+    extractJobListings()
+      .then((result: any) => {
+        sendResponse({ type: "JOBS_EXTRACTED", success: true, data: result });
+      })
+      .catch((error: any) => {
+        sendResponse({ type: "ERROR", error: error.message, success: false });
+      });
+    return true;
+  }
+
+  if (message.type === "JOBPILOT_RUN_WORKFLOW") {
+    runCareerPageWorkflow(message.config)
+      .then((result: any) => {
+        sendResponse({ type: "WORKFLOW_COMPLETE", success: true, data: result });
+      })
+      .catch((error: any) => {
+        sendResponse({ type: "ERROR", error: error.message, success: false });
+      });
+    return true;
+  }
+
   return false;
 });
 
@@ -389,4 +423,7 @@ export {
   scanFields,
   applyUniversalMappings,
   detectPageContext,
+  detectCareerPageAndJobs,
+  extractJobListings,
+  runCareerPageWorkflow,
 };

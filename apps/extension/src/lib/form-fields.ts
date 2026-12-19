@@ -25,7 +25,7 @@ export interface FieldMapping {
   filled?: boolean;
 }
 
-const FIELD_ID_ATTR = "data-jobpilot-field-id";
+export const FIELD_ID_ATTR = "data-jobpilot-field-id";
 
 const SEMANTIC_RULES: Array<{ key: string; words: string[] }> = [
   { key: "fullName", words: ["full name", "fullname", "name", "candidate name"] },
