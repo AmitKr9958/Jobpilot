@@ -43,7 +43,7 @@ await test("validateCustomProvider rejects reserved built-in IDs", () => {
 await test("validateCustomProvider rejects invalid IDs and URLs", () => {
   assert.throws(() => cp.validateCustomProvider({ ...valid, id: "bad id!" }), /Provider ID/);
   assert.throws(() => cp.validateCustomProvider({ ...valid, baseUrl: "not-a-url" }), /Base URL/);
-  assert.throws(() => cp.validateCustomProvider({ ...valid, baseUrl: "ftp://x.example" }), /http/);
+  assert.throws(() => cp.validateCustomProvider({ ...valid, baseUrl: "ftp://x.example" }), /HTTPS/i);
 });
 
 await test("validateCustomProvider rejects secret-looking custom headers", () => {

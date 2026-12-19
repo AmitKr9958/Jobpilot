@@ -95,6 +95,12 @@ export async function generateAIAnswer(
   // Build the prompt based on context
   const prompt = buildPrompt(cleanQuestion, profile, context);
 
+  // Check for session token early to determine direct Ollama vs backend flow
+  let sessionToken: string | null = null;
+  if (provider === "ollama") {
+    sessionToken = await getCredential("backend_session");
+  }
+
   try {
     let endpoint = `${config.baseUrl}/chat/completions`;
     let headers: Record<string, string> = {
@@ -113,29 +119,50 @@ export async function generateAIAnswer(
       if ((!localBackend && backendOrigin.protocol !== "https:") || backendOrigin.username || backendOrigin.password || backendOrigin.search || backendOrigin.hash) {
         throw new Error("Use HTTPS for a remote backend gateway. HTTP is permitted only for localhost.");
       }
-      const sessionToken = await getCredential("backend_session");
       if (sessionToken) {
         endpoint = `${backendUrl}/api/v1/ai/chat/completions`;
         headers = { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` };
       } else {
         // Direct local Ollama via extension service worker when no backend session is saved.
-        endpoint = "http://127.0.0.1:11434/v1/chat/completions";
+        // Use Ollama's native /api/chat endpoint (not the OpenAI-compatible /v1/chat/completions).
+        endpoint = "http://127.0.0.1:11434/api/chat";
         headers = { "Content-Type": "application/json" };
       }
     }
+    const isOllamaDirect = provider === "ollama" && !sessionToken;
+
+    const ollamaOptions = isOllamaDirect
+      ? { temperature, num_predict: config.maxTokens }
+      : undefined;
+
+    // Build request body based on whether this is direct Ollama call or backend/API
+    const requestBody: any = {
+      model: selectedModel,
+      messages: [
+        { role: "system", content: getSystemPrompt(context || "") },
+        { role: "user", content: prompt },
+      ],
+      stream: false,
+    };
+
+    if (isOllamaDirect) {
+      // Ollama native API: temperature and num_predict at top level
+      requestBody.temperature = temperature;
+      requestBody.num_predict = config.maxTokens;
+    } else if (!sessionToken && provider === "ollama") {
+      // Direct Ollama via backend gateway (sessionToken path uses backend's adapter)
+      requestBody.temperature = temperature;
+      requestBody.max_tokens = config.maxTokens;
+    } else {
+      // OpenAI-compatible API format
+      requestBody.temperature = temperature;
+      requestBody.max_tokens = config.maxTokens;
+    }
+
     const response = await fetch(endpoint, {
       method: "POST",
       headers,
-      body: JSON.stringify({
-        model: selectedModel,
-        messages: [
-          { role: "system", content: getSystemPrompt(context || "") },
-          { role: "user", content: prompt },
-        ],
-        temperature,
-        max_tokens: config.maxTokens,
-        stream: false,
-      }),
+      body: JSON.stringify(requestBody),
     });
 
     if (!response.ok) {
@@ -149,13 +176,25 @@ export async function generateAIAnswer(
 
     const data = await response.json();
 
-    // Extract content from the response
-    const content = data.choices?.[0]?.message?.content || "";
-    const usage = data.usage || {
-      prompt_tokens: 0,
-      completion_tokens: 0,
-      total_tokens: 0,
-    };
+    // Extract content - format depends on response path:
+    // - Backend gateway normalizes to OpenAI format (choices[0].message)
+    // - Direct Ollama returns native format (message)
+    let content = "";
+    let usage = { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 };
+
+    if (sessionToken) {
+      // Backend gateway response - OpenAI compatible format
+      content = data.choices?.[0]?.message?.content || "";
+      usage = data.usage || { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 };
+    } else {
+      // Direct Ollama native format
+      content = data.message?.content || "";
+      usage = {
+        prompt_tokens: data.prompt_eval_count || 0,
+        completion_tokens: data.eval_count || 0,
+        total_tokens: (data.prompt_eval_count || 0) + (data.eval_count || 0),
+      };
+    }
 
     return {
       content,

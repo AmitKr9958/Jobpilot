@@ -55,9 +55,6 @@ module.exports = (phase) => {
 
   return {
     poweredByHeader: false,
-    turbopack: {
-      root: path.resolve(__dirname),
-    },
     async headers() {
       const securityHeaders = [
         { key: "X-Content-Type-Options", value: "nosniff" },

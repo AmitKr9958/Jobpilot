@@ -39,16 +39,16 @@ class DualStackServer(ThreadingHTTPServer):
 if __name__ == "__main__":
     os.chdir(FIXTURES_DIR)
     try:
-        httpd = DualStackServer(("::", PORT), Handler)
+        httpd = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     except OSError:
         ThreadingHTTPServer.allow_reuse_address = True
-        httpd = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+        httpd = ThreadingHTTPServer(("::", PORT), Handler)
     with httpd:
-        print(f"  ✓ Synthetic fixtures server running on http://127.0.0.1:{PORT}/")
-        print(f"  ✓ Serving from: {FIXTURES_DIR}")
-        print("  ✓ Press Ctrl+C to stop")
+        print("[OK] Synthetic fixtures server running on port " + str(PORT))
+        print("[OK] Serving from: " + FIXTURES_DIR)
+        print("[OK] Press Ctrl+C to stop")
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:
-            print("\n  ✓ Server stopped")
+            print("\n[OK] Server stopped")
             sys.exit(0)

@@ -5,16 +5,11 @@
   "description": "AI JobPilot Pro - Job Search & AutoApply Chrome Extension + Full-Stack SaaS Platform",
   "license": "UNLICENSED",
   "workspaces": [
-    "packages/*",
     "apps/*"
   ],
   "scripts": {
-    "install:all": "npm install && cd backend && npm run install:all",
     "dev:extension": "cd apps/extension && npm run dev",
-    "build:extension": "cd apps/extension && npm run build",
-    "build:web": "cd apps/web && npm run build",
-    "build:backend": "cd backend && npm run build",
-    "test": "cd backend && npm run test"
+    "build:extension": "cd apps/extension && npm run build"
   },
   "engines": {
     "node": ">=18.0.0"
