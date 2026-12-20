@@ -15,7 +15,7 @@ import { sendMessageToBackground } from "./messaging";
 /**
  * Detected job listing from a career page
  */
-export interface DetectedJob {
+interface DetectedJob {
   id: string;
   title: string;
   company: string;
@@ -29,7 +29,7 @@ export interface DetectedJob {
 /**
  * Career page detection result
  */
-export interface CareerPageResult {
+interface CareerPageResult {
   isCareerPage: boolean;
   url: string;
   jobs: DetectedJob[];
@@ -39,7 +39,7 @@ export interface CareerPageResult {
 /**
  * Field mapping suggestion from AI
  */
-export interface FieldMappingSuggestion {
+interface FieldMappingSuggestion {
   fieldId: string;
   fieldName: string;
   suggestedValue: string;
@@ -49,7 +49,7 @@ export interface FieldMappingSuggestion {
 /**
  * Check if the current page is a career/jobs page
  */
-export async function isCareerPage(): Promise<boolean> {
+async function isCareerPage(): Promise<boolean> {
   try {
     const url = window.location.href;
     const careerPatterns = [
@@ -73,7 +73,7 @@ export async function isCareerPage(): Promise<boolean> {
  * Extract job listings from a career page.
  * Looks for job cards, links, and metadata.
  */
-export async function extractJobListings(): Promise<DetectedJob[]> {
+async function extractJobListings(): Promise<DetectedJob[]> {
   try {
     const jobs: DetectedJob[] = [];
     const url = window.location.href;
@@ -168,7 +168,7 @@ export async function extractJobListings(): Promise<DetectedJob[]> {
  * Generate AI-assisted field mapping suggestions for a job application.
  * Uses the AI router to analyze the job and profile, then suggests form field mappings.
  */
-export async function generateFieldMappings(
+async function generateFieldMappings(
   job: DetectedJob,
   profile: any,
   config: AIConfig
@@ -242,171 +242,174 @@ Be conservative - only suggest values you are fairly certain about.`
 
 /**
  * Show a confirmation dialog to the user before applying field mappings.
- * Returns true if the user confirms, false otherwise.
+ * Returns a Promise that resolves to true if the user confirms, false if cancelled.
+ * SECURITY: This function NEVER auto-submits. It requires explicit human confirmation
+ * before applying any field mappings.
  */
-export function showConfirmationDialog(
+function showConfirmationDialog(
   job: DetectedJob,
   suggestions: FieldMappingSuggestion[]
-): boolean {
-  // Create a modal dialog for user confirmation
-  const existingModal = document.getElementById("jobpilot-confirmation-modal");
-  if (existingModal) {
-    existingModal.remove();
-  }
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    // Create a modal dialog for user confirmation
+    const existingModal = document.getElementById("jobpilot-confirmation-modal");
+    if (existingModal) {
+      existingModal.remove();
+    }
 
-  const modal = document.createElement("div");
-  modal.id = "jobpilot-confirmation-modal";
-  modal.style.cssText = `
-    position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(0, 0, 0, 0.5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 999999;
-    font-family: system-ui, sans-serif;
-  `;
+    const modal = document.createElement("div");
+    modal.id = "jobpilot-confirmation-modal";
+    modal.style.cssText = `
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 999999;
+      font-family: system-ui, sans-serif;
+    `;
 
-  const modalContent = document.createElement("div");
-  modalContent.style.cssText = `
-    background: white;
-    padding: 2rem;
-    border-radius: 8px;
-    max-width: 500px;
-    width: 90%;
-    max-height: 90vh;
-    overflow-y: auto;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
-  `;
+    const modalContent = document.createElement("div");
+    modalContent.style.cssText = `
+      background: white;
+      padding: 2rem;
+      border-radius: 8px;
+      max-width: 500px;
+      width: 90%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    `;
 
-  // Job info section
-  const jobSection = document.createElement("div");
-  jobSection.style.marginBottom = "1.5rem";
-  jobSection.style.paddingBottom = "1.5rem";
-  jobSection.style.borderBottom = "1px solid #e2e8f0";
+    // Job info section
+    const jobSection = document.createElement("div");
+    jobSection.style.marginBottom = "1.5rem";
+    jobSection.style.paddingBottom = "1.5rem";
+    jobSection.style.borderBottom = "1px solid #e2e8f0";
 
-  const jobTitle = document.createElement("h3");
-  jobTitle.textContent = `Job: ${job.title} at ${job.company}`;
-  jobTitle.style.margin = "0 0 0.5rem 0";
-  jobTitle.style.fontSize = "1.25rem";
+    const jobTitle = document.createElement("h3");
+    jobTitle.textContent = `Job: ${job.title} at ${job.company}`;
+    jobTitle.style.margin = "0 0 0.5rem 0";
+    jobTitle.style.fontSize = "1.25rem";
 
-  const jobInfo = document.createElement("p");
-  jobInfo.innerHTML = `
-    <strong>URL:</strong> <a href="${job.url}" target="_blank" style="color: #3182ce; text-decoration: underline;">${job.url}</a><br/>
-    <strong>Location:</strong> ${job.location || "Not specified"}
-  `;
-  jobInfo.style.margin = "0.5rem 0 0 0";
-  jobInfo.style.fontSize = "0.875rem";
+    const jobInfo = document.createElement("p");
+    jobInfo.innerHTML = `
+      <strong>URL:</strong> <a href="${job.url}" target="_blank" style="color: #3182ce; text-decoration: underline;">${job.url}</a><br/>
+      <strong>Location:</strong> ${job.location || "Not specified"}
+    `;
+    jobInfo.style.margin = "0.5rem 0 0 0";
+    jobInfo.style.fontSize = "0.875rem";
 
-  jobSection.appendChild(jobTitle);
-  jobSection.appendChild(jobInfo);
+    jobSection.appendChild(jobTitle);
+    jobSection.appendChild(jobInfo);
 
-  // Suggestions section
-  const suggestionsSection = document.createElement("div");
-  suggestionsSection.style.marginTop = "1.5rem";
-  suggestionsSection.style.paddingTop = "1.5rem";
-  suggestionsSection.style.borderTop = "1px solid #e2e8f0";
+    // Suggestions section
+    const suggestionsSection = document.createElement("div");
+    suggestionsSection.style.marginTop = "1.5rem";
+    suggestionsSection.style.paddingTop = "1.5rem";
+    suggestionsSection.style.borderTop = "1px solid #e2e8f0";
 
-  const suggestionsTitle = document.createElement("h4");
-  suggestionsTitle.textContent = "AI Suggested Field Mappings";
-  suggestionsTitle.style.margin = "0 0 1rem 0";
-  suggestionsTitle.style.fontSize = "1rem";
-  suggestionsTitle.style.color = "#4a5568";
+    const suggestionsTitle = document.createElement("h4");
+    suggestionsTitle.textContent = "AI Suggested Field Mappings";
+    suggestionsTitle.style.margin = "0 0 1rem 0";
+    suggestionsTitle.style.fontSize = "1rem";
+    suggestionsTitle.style.color = "#4a5568";
 
-  const suggestionsList = document.createElement("ul");
-  suggestionsList.style.padding = "0";
-  suggestionsList.style.margin = "0";
+    const suggestionsList = document.createElement("ul");
+    suggestionsList.style.padding = "0";
+    suggestionsList.style.margin = "0";
 
-  suggestions.forEach((suggestion, index) => {
-    const li = document.createElement("li");
-    li.style.listStyle = "none";
-    li.style.margin = "0.5rem 0";
-    li.style.padding = "0.5rem";
-    li.style.background = "#f7fafc";
-    li.style.borderRadius = "4px";
+    suggestions.forEach((suggestion, index) => {
+      const li = document.createElement("li");
+      li.style.listStyle = "none";
+      li.style.margin = "0.5rem 0";
+      li.style.padding = "0.5rem";
+      li.style.background = "#f7fafc";
+      li.style.borderRadius = "4px";
 
-    const span = document.createElement("span");
-    span.style.display = "block";
-    span.style.fontSize = "0.875rem";
-    span.textContent = `${suggestion.fieldName}: ${suggestion.suggestedValue} (confidence: ${(suggestion.confidence * 100).toFixed(0)}%)`;
+      const span = document.createElement("span");
+      span.style.display = "block";
+      span.style.fontSize = "0.875rem";
+      span.textContent = `${suggestion.fieldName}: ${suggestion.suggestedValue} (confidence: ${(suggestion.confidence * 100).toFixed(0)}%)`;
 
-    const desc = document.createElement("span");
-    desc.style.fontSize = "0.75rem";
-    desc.style.color = "#718096";
-    desc.style.marginLeft = "1rem";
-    desc.textContent = `Suggested by AI`;
+      const desc = document.createElement("span");
+      desc.style.fontSize = "0.75rem";
+      desc.style.color = "#718096";
+      desc.style.marginLeft = "1rem";
+      desc.textContent = `Suggested by AI`;
 
-    li.appendChild(span);
-    li.appendChild(desc);
-    suggestionsList.appendChild(li);
+      li.appendChild(span);
+      li.appendChild(desc);
+      suggestionsList.appendChild(li);
+    });
+
+    if (suggestions.length === 0) {
+      const noSuggestions = document.createElement("p");
+      noSuggestions.textContent = "No field mappings could be generated automatically.";
+      noSuggestions.style.fontSize = "0.875rem";
+      noSuggestions.style.color = "#718096";
+      suggestionsList.appendChild(noSuggestions);
+    }
+
+    suggestionsSection.appendChild(suggestionsTitle);
+    suggestionsSection.appendChild(suggestionsList);
+
+    // Action buttons
+    const buttonSection = document.createElement("div");
+    buttonSection.style.marginTop = "2rem";
+    buttonSection.style.display = "flex";
+    buttonSection.style.justifyContent = "flex-end";
+    buttonSection.style.gap = "1rem";
+
+    const confirmBtn = document.createElement("button");
+    confirmBtn.textContent = "Apply Mappings";
+    confirmBtn.style.cssText = `
+      padding: 0.5rem 1rem;
+      background: #3182ce;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.875rem;
+    `;
+    confirmBtn.onclick = () => {
+      document.body.removeChild(modal);
+      resolve(true); // User confirmed
+    };
+
+    const cancelBtn = document.createElement("button");
+    cancelBtn.textContent = "Cancel";
+    cancelBtn.style.cssText = `
+      padding: 0.5rem 1rem;
+      background: #edf2f7;
+      color: #4a5568;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.875rem;
+    `;
+    cancelBtn.onclick = () => {
+      document.body.removeChild(modal);
+      resolve(false); // User cancelled
+    };
+
+    buttonSection.appendChild(confirmBtn);
+    buttonSection.appendChild(cancelBtn);
+
+    modalContent.appendChild(jobSection);
+    modalContent.appendChild(suggestionsSection);
+    modalContent.appendChild(buttonSection);
+    modal.appendChild(modalContent);
+    document.body.appendChild(modal);
   });
-
-  if (suggestions.length === 0) {
-    const noSuggestions = document.createElement("p");
-    noSuggestions.textContent = "No field mappings could be generated automatically.";
-    noSuggestions.style.fontSize = "0.875rem";
-    noSuggestions.style.color = "#718096";
-    suggestionsList.appendChild(noSuggestions);
-  }
-
-  suggestionsSection.appendChild(suggestionsTitle);
-  suggestionsSection.appendChild(suggestionsList);
-
-  // Action buttons
-  const buttonSection = document.createElement("div");
-  buttonSection.style.marginTop = "2rem";
-  buttonSection.style.display = "flex";
-  buttonSection.style.justifyContent = "flex-end";
-  buttonSection.style.gap = "1rem";
-
-  const confirmBtn = document.createElement("button");
-  confirmBtn.textContent = "Apply Mappings";
-  confirmBtn.style.cssText = `
-    padding: 0.5rem 1rem;
-    background: #3182ce;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 0.875rem;
-  `;
-  confirmBtn.onclick = () => {
-    document.body.removeChild(modal);
-    applyMappingsToForm(suggestions);
-  };
-
-  const cancelBtn = document.createElement("button");
-  cancelBtn.textContent = "Cancel";
-  cancelBtn.style.cssText = `
-    padding: 0.5rem 1rem;
-    background: #edf2f7;
-    color: #4a5568;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 0.875rem;
-  `;
-  cancelBtn.onclick = () => {
-    document.body.removeChild(modal);
-  };
-
-  buttonSection.appendChild(confirmBtn);
-  buttonSection.appendChild(cancelBtn);
-
-  modalContent.appendChild(jobSection);
-  modalContent.appendChild(suggestionsSection);
-  modalContent.appendChild(buttonSection);
-  modal.appendChild(modalContent);
-  document.body.appendChild(modal);
-
-  return true; // Modal is shown, user will decide
 }
 
 /**
  * Apply field mappings to the form after user confirmation.
  * Sets field values and dispatches input/change events.
  */
-export async function applyMappingsToForm(
+async function applyMappingsToForm(
   suggestions: FieldMappingSuggestion[]
 ): Promise<void> {
   try {
@@ -456,7 +459,7 @@ export async function applyMappingsToForm(
  * Main career page detection and job extraction workflow.
  * Returns detected jobs or null if not a career page.
  */
-export async function detectCareerPageAndJobs(): Promise<CareerPageResult | null> {
+async function detectCareerPageAndJobs(): Promise<CareerPageResult | null> {
   const isCareer = await isCareerPage();
   if (!isCareer) {
     return null;
@@ -475,30 +478,74 @@ export async function detectCareerPageAndJobs(): Promise<CareerPageResult | null
 
 /**
  * Full workflow: detect career page → extract jobs → AI field mappings → user confirmation
+ * SECURITY: This function NEVER auto-submits. It requires explicit human confirmation
+ * before applying any field mappings.
  */
-export async function runCareerPageWorkflow(config: AIConfig): Promise<{
+async function runCareerPageWorkflow(config: AIConfig): Promise<{
   success: boolean;
   jobs: DetectedJob[];
   suggestions: FieldMappingSuggestion[];
   profile?: any;
+  confirmed?: boolean;
+  message?: string;
 }> {
   // Step 1: Detect career page
   const careerResult = await detectCareerPageAndJobs();
   if (!careerResult || careerResult.jobs.length === 0) {
-    return { success: false, jobs: [], suggestions: [] };
+    return { success: false, jobs: [], suggestions: [], message: "No jobs found on this career page" };
   }
 
   // Step 2: Get user profile
   const profile = await getProfileForAutofill();
 
-  // Step 3: Generate field mappings for first job (or ask user which job)
+  // Step 3: Generate field mappings for first job
   const job = careerResult.jobs[0];
   const suggestions = await generateFieldMappings(job, profile, config);
 
-  return {
-    success: true,
-    jobs: careerResult.jobs,
-    suggestions,
-    profile,
-  };
+  // Step 4: SECURITY - Show confirmation dialog for human review
+  // The dialog returns true when user clicks "Confirm & Fill"
+  const confirmed = await showConfirmationDialog(job, suggestions);
+
+  if (!confirmed) {
+    return {
+      success: false,
+      jobs: careerResult.jobs,
+      suggestions,
+      profile,
+      confirmed: false,
+      message: "User cancelled - no changes made",
+    };
+  }
+
+  // Step 5: Apply mappings after human confirmation
+  try {
+    await applyMappingsToForm(suggestions);
+    return {
+      success: true,
+      jobs: careerResult.jobs,
+      suggestions,
+      profile,
+      confirmed: true,
+      message: "Field mappings applied after user confirmation",
+    };
+  } catch (error) {
+    return {
+      success: false,
+      jobs: careerResult.jobs,
+      suggestions,
+      profile,
+      confirmed: true,
+      message: `Error applying mappings: ${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
 }
+
+export {
+  isCareerPage,
+  detectCareerPageAndJobs,
+  extractJobListings,
+  generateFieldMappings,
+  showConfirmationDialog,
+  applyMappingsToForm,
+  runCareerPageWorkflow,
+};

@@ -14,7 +14,7 @@ import { detectPageContext, watchSPA } from "../lib/page-detector";
 import { matchedAdapters } from "../lib/ats-adapters";
 import { detectFormSteps, getNextAutofillAction } from "../lib/step-detector";
 import { parseResume } from "../lib/resume-parser";
-import { detectCareerPageAndJobs, extractJobListings, runCareerPageWorkflow } from "../lib/career-page-navigator";
+import { isCareerPage, detectCareerPageAndJobs, extractJobListings, runCareerPageWorkflow } from "../lib/career-page-navigator";
 
 // Register content script entry point with Chrome
 console.log("[JobPilot Pro] Content script loaded");
@@ -423,6 +423,7 @@ export {
   scanFields,
   applyUniversalMappings,
   detectPageContext,
+  isCareerPage,
   detectCareerPageAndJobs,
   extractJobListings,
   runCareerPageWorkflow,
