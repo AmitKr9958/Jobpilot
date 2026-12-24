@@ -1,0 +1,670 @@
+{
+  "summary": {
+    "manifestVersion": 3,
+    "extensionId": "AI JobPilot Pro",
+    "totalTests": 46,
+    "passed": 46,
+    "failed": 0
+  },
+  "tests": [],
+  "autofillResults": [
+    {
+      "file": "greenhouse_fictional.html",
+      "testValues": {
+        "firstName": "Test",
+        "lastName": "User",
+        "email": "test@example.com",
+        "phone": "555-123-4567"
+      },
+      "autofillSuccess": true
+    }
+  ],
+  "formFieldResults": [
+    {
+      "file": "greenhouse_fictional.html",
+      "name": "TechCorp Solutions (Greenhouse)",
+      "ats": "Greenhouse",
+      "fields": 18,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Greenhouse",
+      "passed": true
+    },
+    {
+      "file": "greenhouse_fictional2.html",
+      "name": "DataFlow Inc (Greenhouse)",
+      "ats": "Greenhouse",
+      "fields": 18,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Greenhouse",
+      "passed": true
+    },
+    {
+      "file": "greenhouse_fictional3.html",
+      "name": "CloudScale Industries (Greenhouse)",
+      "ats": "Greenhouse",
+      "fields": 18,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Greenhouse",
+      "passed": true
+    },
+    {
+      "file": "greenhouse_fictional4.html",
+      "name": "Innovate Labs (Greenhouse)",
+      "ats": "Greenhouse",
+      "fields": 15,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Greenhouse",
+      "passed": true
+    },
+    {
+      "file": "lever_fictional.html",
+      "name": "FlowState Technologies (Lever)",
+      "ats": "Lever",
+      "fields": 14,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Lever",
+      "passed": true
+    },
+    {
+      "file": "lever_fictional2.html",
+      "name": "Nexus Analytics (Lever)",
+      "ats": "Lever",
+      "fields": 14,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Lever",
+      "passed": true
+    },
+    {
+      "file": "lever_fictional3.html",
+      "name": "Quantum Labs (Lever)",
+      "ats": "Lever",
+      "fields": 15,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Lever",
+      "passed": true
+    },
+    {
+      "file": "workday_fictional.html",
+      "name": "Global Finance Corp (Workday)",
+      "ats": "Workday",
+      "fields": 20,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Workday",
+      "passed": true
+    },
+    {
+      "file": "workday_fictional2.html",
+      "name": "Healthcare Systems Inc (Workday)",
+      "ats": "Workday",
+      "fields": 18,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Workday",
+      "passed": true
+    },
+    {
+      "file": "workday_fictional3.html",
+      "name": "Retail Giant (Workday)",
+      "ats": "Workday",
+      "fields": 15,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Workday",
+      "passed": true
+    },
+    {
+      "file": "workday_fictional4.html",
+      "name": "Manufacturing Plus (Workday)",
+      "ats": "Workday",
+      "fields": 18,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Workday",
+      "passed": true
+    },
+    {
+      "file": "ashby_fictional.html",
+      "name": "StartupForge (Ashby)",
+      "ats": "Ashby",
+      "fields": 16,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Ashby",
+      "passed": true
+    },
+    {
+      "file": "ashby_fictional2.html",
+      "name": "DevTools Studio (Ashby)",
+      "ats": "Ashby",
+      "fields": 16,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Ashby",
+      "passed": true
+    },
+    {
+      "file": "ashby_fictional3.html",
+      "name": "AI Research Labs (Ashby)",
+      "ats": "Ashby",
+      "fields": 14,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Ashby",
+      "passed": true
+    },
+    {
+      "file": "smartrecruiters_fictional.html",
+      "name": "Enterprise Solutions (SmartRecruiters)",
+      "ats": "SmartRecruiters",
+      "fields": 18,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "SmartRecruiters",
+      "passed": true
+    },
+    {
+      "file": "smartrecruiters_fictional2.html",
+      "name": "FinTech Dynamics (SmartRecruiters)",
+      "ats": "SmartRecruiters",
+      "fields": 16,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "SmartRecruiters",
+      "passed": true
+    },
+    {
+      "file": "smartrecruiters_fictional3.html",
+      "name": "Supply Chain Co (SmartRecruiters)",
+      "ats": "SmartRecruiters",
+      "fields": 17,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "SmartRecruiters",
+      "passed": true
+    },
+    {
+      "file": "icims_fictional.html",
+      "name": "Staffing Pro (iCIMS)",
+      "ats": "iCIMS",
+      "fields": 16,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "iCIMS",
+      "passed": true
+    },
+    {
+      "file": "icims_fictional2.html",
+      "name": "TalentBridge (iCIMS)",
+      "ats": "iCIMS",
+      "fields": 16,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "iCIMS",
+      "passed": true
+    },
+    {
+      "file": "icims_fictional3.html",
+      "name": "PeopleFirst Agency (iCIMS)",
+      "ats": "iCIMS",
+      "fields": 16,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "iCIMS",
+      "passed": true
+    },
+    {
+      "file": "taleo_fictional.html",
+      "name": "Oracle Applications (Taleo)",
+      "ats": "Taleo",
+      "fields": 17,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Taleo",
+      "passed": true
+    },
+    {
+      "file": "taleo_fictional2.html",
+      "name": "Sun Microsystems Legacy (Taleo)",
+      "ats": "Taleo",
+      "fields": 14,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Taleo",
+      "passed": true
+    },
+    {
+      "file": "bamboohr_fictional.html",
+      "name": "SmallBiz Solutions (BambooHR)",
+      "ats": "BambooHR",
+      "fields": 14,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "BambooHR",
+      "passed": true
+    },
+    {
+      "file": "bamboohr_fictional2.html",
+      "name": "Startup Crew (BambooHR)",
+      "ats": "BambooHR",
+      "fields": 14,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "BambooHR",
+      "passed": true
+    },
+    {
+      "file": "workable_fictional.html",
+      "name": "HRTech Startups (Workable)",
+      "ats": "Workable",
+      "fields": 18,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Workable",
+      "passed": true
+    },
+    {
+      "file": "workable_fictional2.html",
+      "name": "Recruitment Hub (Workable)",
+      "ats": "Workable",
+      "fields": 16,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Workable",
+      "passed": true
+    },
+    {
+      "file": "jobvite_fictional.html",
+      "name": "MarketingPro (Jobvite)",
+      "ats": "Jobvite",
+      "fields": 18,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Jobvite",
+      "passed": true
+    },
+    {
+      "file": "jobvite_fictional2.html",
+      "name": "Social Media Inc (Jobvite)",
+      "ats": "Jobvite",
+      "fields": 15,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Jobvite",
+      "passed": true
+    },
+    {
+      "file": "custom_ats1.html",
+      "name": "Custom App Portal 1 (Custom ATS)",
+      "ats": "Custom ATS",
+      "fields": 15,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Custom ATS",
+      "passed": true
+    },
+    {
+      "file": "custom_ats2.html",
+      "name": "Custom App Portal 2 (Custom ATS)",
+      "ats": "Custom ATS",
+      "fields": 15,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Custom ATS",
+      "passed": true
+    },
+    {
+      "file": "adp_fictional.html",
+      "name": "Payroll Solutions (ADP)",
+      "ats": "ADP",
+      "fields": 17,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "ADP",
+      "passed": true
+    },
+    {
+      "file": "kelly_fictional.html",
+      "name": "Kelly Services (Kelly)",
+      "ats": "Kelly",
+      "fields": 17,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Kelly Services",
+      "passed": true
+    },
+    {
+      "file": "roberthalf_fictional.html",
+      "name": "Robert Half (Robert Half)",
+      "ats": "Robert Half",
+      "fields": 17,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Robert Half",
+      "passed": true
+    },
+    {
+      "file": "amazon_fictional.html",
+      "name": "Amazon (Custom-like)",
+      "ats": "Custom",
+      "fields": 15,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Amazon",
+      "passed": true
+    },
+    {
+      "file": "successfactors_fictional.html",
+      "name": "SAP SuccessFactors",
+      "ats": "SuccessFactors",
+      "fields": 14,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "SuccessFactors",
+      "passed": true
+    },
+    {
+      "file": "oracle_fictional.html",
+      "name": "Oracle Careers",
+      "ats": "Oracle",
+      "fields": 14,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Oracle",
+      "passed": true
+    },
+    {
+      "file": "iccims_fictional.html",
+      "name": "iCIMS Alternative",
+      "ats": "iCIMS",
+      "fields": 17,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "iCIMS",
+      "passed": true
+    },
+    {
+      "file": "greenhouse.html",
+      "name": "Greenhouse Generic",
+      "ats": "Greenhouse",
+      "fields": 18,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Greenhouse",
+      "passed": true
+    },
+    {
+      "file": "lever.html",
+      "name": "Lever Generic",
+      "ats": "Lever",
+      "fields": 14,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Lever",
+      "passed": true
+    },
+    {
+      "file": "workday.html",
+      "name": "Workday Generic",
+      "ats": "Workday",
+      "fields": 20,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Workday",
+      "passed": true
+    },
+    {
+      "file": "icims.html",
+      "name": "iCIMS Generic",
+      "ats": "iCIMS",
+      "fields": 16,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "iCIMS",
+      "passed": true
+    },
+    {
+      "file": "bamboohr.html",
+      "name": "BambooHR Generic",
+      "ats": "BambooHR",
+      "fields": 14,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "BambooHR",
+      "passed": true
+    },
+    {
+      "file": "jobvite.html",
+      "name": "Jobvite Generic",
+      "ats": "Jobvite",
+      "fields": 18,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Jobvite",
+      "passed": true
+    },
+    {
+      "file": "taleo.html",
+      "name": "Taleo Generic",
+      "ats": "Taleo",
+      "fields": 17,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Taleo",
+      "passed": true
+    },
+    {
+      "file": "smartrecruiters.html",
+      "name": "SmartRecruiters Generic",
+      "ats": "SmartRecruiters",
+      "fields": 18,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "SmartRecruiters",
+      "passed": true
+    },
+    {
+      "file": "workable.html",
+      "name": "Workable Generic",
+      "ats": "Workable",
+      "fields": 18,
+      "hasFormSections": true,
+      "hasJobTitle": true,
+      "atsBadge": "Workable",
+      "passed": true
+    }
+  ],
+  "atsResults": [
+    {
+      "file": "greenhouse_fictional.html",
+      "ats": "Greenhouse"
+    },
+    {
+      "file": "greenhouse_fictional2.html",
+      "ats": "Greenhouse"
+    },
+    {
+      "file": "greenhouse_fictional3.html",
+      "ats": "Greenhouse"
+    },
+    {
+      "file": "greenhouse_fictional4.html",
+      "ats": "Greenhouse"
+    },
+    {
+      "file": "lever_fictional.html",
+      "ats": "Lever"
+    },
+    {
+      "file": "lever_fictional2.html",
+      "ats": "Lever"
+    },
+    {
+      "file": "lever_fictional3.html",
+      "ats": "Lever"
+    },
+    {
+      "file": "workday_fictional.html",
+      "ats": "Workday"
+    },
+    {
+      "file": "workday_fictional2.html",
+      "ats": "Workday"
+    },
+    {
+      "file": "workday_fictional3.html",
+      "ats": "Workday"
+    },
+    {
+      "file": "workday_fictional4.html",
+      "ats": "Workday"
+    },
+    {
+      "file": "ashby_fictional.html",
+      "ats": "Ashby"
+    },
+    {
+      "file": "ashby_fictional2.html",
+      "ats": "Ashby"
+    },
+    {
+      "file": "ashby_fictional3.html",
+      "ats": "Ashby"
+    },
+    {
+      "file": "smartrecruiters_fictional.html",
+      "ats": "SmartRecruiters"
+    },
+    {
+      "file": "smartrecruiters_fictional2.html",
+      "ats": "SmartRecruiters"
+    },
+    {
+      "file": "smartrecruiters_fictional3.html",
+      "ats": "SmartRecruiters"
+    },
+    {
+      "file": "icims_fictional.html",
+      "ats": "iCIMS"
+    },
+    {
+      "file": "icims_fictional2.html",
+      "ats": "iCIMS"
+    },
+    {
+      "file": "icims_fictional3.html",
+      "ats": "iCIMS"
+    },
+    {
+      "file": "taleo_fictional.html",
+      "ats": "Taleo"
+    },
+    {
+      "file": "taleo_fictional2.html",
+      "ats": "Taleo"
+    },
+    {
+      "file": "bamboohr_fictional.html",
+      "ats": "BambooHR"
+    },
+    {
+      "file": "bamboohr_fictional2.html",
+      "ats": "BambooHR"
+    },
+    {
+      "file": "workable_fictional.html",
+      "ats": "Workable"
+    },
+    {
+      "file": "workable_fictional2.html",
+      "ats": "Workable"
+    },
+    {
+      "file": "jobvite_fictional.html",
+      "ats": "Jobvite"
+    },
+    {
+      "file": "jobvite_fictional2.html",
+      "ats": "Jobvite"
+    },
+    {
+      "file": "custom_ats1.html",
+      "ats": "Custom ATS"
+    },
+    {
+      "file": "custom_ats2.html",
+      "ats": "Custom ATS"
+    },
+    {
+      "file": "adp_fictional.html",
+      "ats": "ADP"
+    },
+    {
+      "file": "kelly_fictional.html",
+      "ats": "Kelly Services"
+    },
+    {
+      "file": "roberthalf_fictional.html",
+      "ats": "Robert Half"
+    },
+    {
+      "file": "amazon_fictional.html",
+      "ats": "Amazon"
+    },
+    {
+      "file": "successfactors_fictional.html",
+      "ats": "SuccessFactors"
+    },
+    {
+      "file": "oracle_fictional.html",
+      "ats": "Oracle"
+    },
+    {
+      "file": "iccims_fictional.html",
+      "ats": "iCIMS"
+    },
+    {
+      "file": "greenhouse.html",
+      "ats": "Greenhouse"
+    },
+    {
+      "file": "lever.html",
+      "ats": "Lever"
+    },
+    {
+      "file": "workday.html",
+      "ats": "Workday"
+    },
+    {
+      "file": "icims.html",
+      "ats": "iCIMS"
+    },
+    {
+      "file": "bamboohr.html",
+      "ats": "BambooHR"
+    },
+    {
+      "file": "jobvite.html",
+      "ats": "Jobvite"
+    },
+    {
+      "file": "taleo.html",
+      "ats": "Taleo"
+    },
+    {
+      "file": "smartrecruiters.html",
+      "ats": "SmartRecruiters"
+    },
+    {
+      "file": "workable.html",
+      "ats": "Workable"
+    }
+  ]
+}

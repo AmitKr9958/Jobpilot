@@ -1,0 +1,242 @@
+{
+  "results": [
+    {
+      "name": "Manifest version 3",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Manifest has background service worker",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "File exists: background.js",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "File exists: content.js",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "File exists: popup.html",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "File exists: popup.js",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "File exists: side_panel.html",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "File exists: side_panel.js",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "File exists: dashboard.html",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "File exists: dashboard.js",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Extension has icons directory",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Extension icon 16x16 exists",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Extension icon 32x32 exists",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Extension icon 48x48 exists",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Extension icon 128x128 exists",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Popup HTML contains root element",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Popup has React root element",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Popup HTML has JobPilot in title",
+      "passed": true,
+      "detail": "title=JobPilot Pro Popup"
+    },
+    {
+      "name": "Popup.js references chrome API",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Popup.js references React",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Side panel has root element",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Dashboard has root element",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Background.js exists and has content",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Background.js references chrome.runtime",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Background.js uses message listeners",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Background.js defines JOBPILOT handlers",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Content script has substantial code",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Content script references DOM",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Content script has career page functions",
+      "passed": true,
+      "detail": "core functionality present"
+    },
+    {
+      "name": "Content script uses async patterns",
+      "passed": true,
+      "detail": "async/await present"
+    },
+    {
+      "name": "Fixtures server: greenhouse.html available",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Fixtures server: lever.html available",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Fixtures server: workday.html available",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Fixtures server: generic.html available",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Manifest has 'storage' permission",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Manifest has 'tabs' permission",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Manifest has 'activeTab' permission",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Manifest has 'scripting' permission",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Manifest has '<all_urls>' host permission",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Content script matches all URLs",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Content script at 'document_end'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Manifest defines side_panel",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Side panel defaults to side_panel.html",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Manifest defines action",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Action defaults to popup.html",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Manifest defines web_accessible_resources",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "WAR includes icons/*",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "passed": 47,
+  "total": 47,
+  "timestamp": "2026-12-23T09:22:08.768Z"
+}

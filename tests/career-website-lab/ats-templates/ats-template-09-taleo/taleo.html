@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Business Development Manager - TechVantage | Taleo</title>
+    <style>
+        body {
+            font-family: 'Calibri', Arial, sans-serif;
+            line-height: 1.6;
+            color: #000;
+            background: #fff;
+            margin: 0;
+            padding: 20px;
+        }
+        .container { max-width: 600px; margin: 0 auto; padding: 30px; }
+        .test-banner { background: #ffffcc; border: 1px solid #cccc00; padding: 12px; margin-bottom: 20px; font-size: 14px; }
+        h1 { font-size: 24px; margin: 0 0 8px; }
+        .company { font-size: 18px; color: #666; margin-bottom: 12px; }
+        .job-info { font-size: 13px; color: #666; margin-bottom: 20px; }
+        .section { margin-bottom: 25px; }
+        .section-title { font-weight: bold; margin-bottom: 10px; }
+        .field { margin-bottom: 15px; }
+        .field label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 4px; }
+        .field label span.required { color: red; }
+        .field input, .field select, .field textarea { width: 100%; padding: 8px; border: 1px solid #999; font-size: 13px; }
+        .field textarea { min-height: 60px; }
+        .file-field { border: 1px dashed #999; padding: 15px; text-align: center; cursor: pointer; }
+        .file-field input { position: absolute; opacity: 0; }
+        .checkboxes { margin-top: 8px; }
+        .checkbox-item { margin-bottom: 6px; display: block; }
+        .radio-group { margin-top: 6px; }
+        .radio-option { display: block; margin-bottom: 4px; }
+        .submit-btn { background: #339966; color: #fff; border: none; padding: 10px 20px; font-size: 14px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="test-banner">TEST MODE: This is a synthetic form - no data will be submitted.</div>
+        <h1>Business Development Manager</h1>
+        <div class="company">TechVantage</div>
+        <div class="job-info">Job ID: BDM-2024-018 • Location: Chicago, IL</div>
+        
+        <form id="applicationForm">
+            <div class="section">
+                <div class="section-title">Personal Information</div>
+                <div class="field">
+                    <label>Full Name <span class="required">*</span></label><input type="text" name="fullName" required>
+                </div>
+                <div class="field">
+                    <label>Email <span class="required">*</span></label><input type="email" name="email" required>
+                </div>
+                <div class="field">
+                    <label>Phone <span class="required">*</span></label><input type="tel" name="phone" required>
+                </div>
+                <div class="field">
+                    <label>Address</label><textarea name="address"></textarea>
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-title">Current Employment</div>
+                <div class="field">
+                    <label>Current Company</label><input type="text" name="currentCompany">
+                </div>
+                <div class="field">
+                    <label>Current Title</label><input type="text" name="currentTitle">
+                </div>
+                <div class="field">
+                    <label>Salary</label><input type="text" name="salary">
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-title">Documents</div>
+                <div class="field">
+                    <label>Resume <span class="required">*</span></label>
+                    <div class="file-field"><input type="file" name="resume" accept=".pdf"><p>Upload resume (PDF)</p></div>
+                </div>
+                <div class="field">
+                    <label>Cover Letter</label>
+                    <div class="file-field"><input type="file" name="coverLetter" accept=".pdf"><p>Optional</p></div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-title">Additional Information</div>
+                <div class="field">
+                    <label>Are you authorized to work in the United States?</label>
+                    <div class="checkboxes">
+                        <div class="checkbox-item"><input type="checkbox" name="usWorkAuthorized" value="yes"> Yes</div>
+                        <div class="checkbox-item"><input type="checkbox" name="usWorkAuthorized" value="no"> No</div>
+                    </div>
+                </div>
+                <div class="field">
+                    <label>Will you now or in the future require sponsorship?</label>
+                    <div class="checkboxes">
+                        <div class="checkbox-item"><input type="checkbox" name="requiresSponsorship" value="yes"> Yes</div>
+                        <div class="checkbox-item"><input type="checkbox" name="requiresSponsorship" value="no"> No</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-title">Questions</div>
+                <div class="field">
+                    <label>Why do you want to work at TechVantage?</label>
+                    <textarea name="q1"></textarea>
+                </div>
+            </div>
+            
+            <button type="button" id="submitBtn" class="submit-btn">Submit Application</button>
+        </form>
+    </div>
+    <script>
+        var submitBtn = document.getElementById('submitBtn');
+        submitBtn.addEventListener('click', function() {
+            alert('TEST MODE ACTIVE: This would normally submit the application, but no data was sent anywhere.');
+        });
+    </script>
+</body>
+</html>

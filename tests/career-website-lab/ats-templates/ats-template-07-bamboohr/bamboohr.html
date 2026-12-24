@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UX Designer - StreamlineAI | BambooHR</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #444;
+            background: #f9f9f9;
+            margin: 0;
+            padding: 20px;
+        }
+        .container { max-width: 650px; margin: 0 auto; background: white; padding: 32px; }
+        .test-banner { background: #f0f8ff; border-left: 4px solid #0066cc; padding: 16px; margin-bottom: 24px; }
+        .job-title { font-size: 28px; font-weight: 600; margin-bottom: 8px; }
+        .company { font-size: 20px; color: #666; margin-bottom: 16px; }
+        .job-details { color: #777; font-size: 14px; margin-bottom: 24px; }
+        .section { margin-bottom: 28px; }
+        .section-title { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+        .field { margin-bottom: 20px; }
+        .field label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 5px; }
+        .field label.required::after { content: "*"; color: #c00; }
+        .field input, .field select, .field textarea { width: 100%; padding: 10px; border: 1px solid #bbb; border-radius: 4px; font-size: 14px; }
+        .field textarea { min-height: 90px; }
+        .file-upload { border: 2px dashed #bbb; border-radius: 4px; padding: 20px; text-align: center; cursor: pointer; }
+        .file-upload:hover { border-color: #888; }
+        .file-upload input { position: absolute; opacity: 0; }
+        .radio-group { display: flex; flex-wrap: wrap; gap: 16px; }
+        .radio-option { display: flex; align-items: center; gap: 8px; }
+        .radio-option input { width: auto; }
+        .checkbox-group { display: flex; align-items: center; gap: 8px; }
+        .submit-btn { background: #0066cc; color: white; border: none; padding: 12px 24px; font-size: 16px; border-radius: 4px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="test-banner"><strong>TEST MODE:</strong> This is a synthetic form - no data will be submitted.</div>
+        <div class="job-title">UX Designer</div>
+        <div class="company">StreamlineAI</div>
+        <div class="job-details">Location: Remote • Full-time • Posted: Dec 1, 2024</div>
+        
+        <form id="applicationForm">
+            <div class="section">
+                <div class="section-title">Basic Information</div>
+                <div class="field">
+                    <label class="required">Full Name</label><input type="text" name="fullName" required>
+                </div>
+                <div class="field">
+                    <label class="required">Email</label><input type="email" name="email" required>
+                </div>
+                <div class="field">
+                    <label class="required">Phone</label><input type="tel" name="phone" required>
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-title">Professional Background</div>
+                <div class="field">
+                    <label class="required">Current Company</label><input type="text" name="currentCompany" required>
+                </div>
+                <div class="field">
+                    <label class="required">Current Role</label><input type="text" name="currentRole" required>
+                </div>
+                <div class="field">
+                    <label>Years of Experience</label><input type="text" name="experience" placeholder="e.g., 3-5 years">
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-title">Portfolio & Documents</div>
+                <div class="field">
+                    <label>Portfolio URL</label><input type="url" name="portfolioUrl" placeholder="https://...">
+                </div>
+                <div class="field">
+                    <label>Resume *</label>
+                    <div class="file-upload"><input type="file" name="resume" accept=".pdf,.doc,.docx"><p>Upload resume (PDF, DOC, DOCX)</p></div>
+                </div>
+                <div class="field">
+                    <label>Cover Letter</label>
+                    <div class="file-upload"><input type="file" name="coverLetter" accept=".pdf,.doc,.docx"><p>Optional</p></div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-title">Why This Role?</div>
+                <div class="field">
+                    <label>What excites you about UX design at StreamlineAI?</label>
+                    <textarea name="motivation" placeholder="Your response..."></textarea>
+                </div>
+            </div>
+            
+            <button type="button" id="submitBtn" class="submit-btn">Submit Application</button>
+        </form>
+    </div>
+    <script>
+        var submitBtn = document.getElementById('submitBtn');
+        submitBtn.addEventListener('click', function() {
+            alert('TEST MODE ACTIVE: This would normally submit the application, but no data was sent anywhere.');
+        });
+    </script>
+</body>
+</html>

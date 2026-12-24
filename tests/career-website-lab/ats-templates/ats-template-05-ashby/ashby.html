@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frontend Developer - NexaFlow | Ashby</title>
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            line-height: 1.6;
+            color: #1a1a1a;
+            background: #ffffff;
+            margin: 0;
+            padding: 20px;
+        }
+        .container { max-width: 600px; margin: 0 auto; padding: 32px; }
+        .test-banner { background: #fff8e1; border-left: 4px solid #ffc107; padding: 16px; margin-bottom: 24px; }
+        .job-title { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+        .company { font-size: 20px; color: #666; margin-bottom: 16px; }
+        .job-meta { display: flex; gap: 24px; color: #666; font-size: 14px; margin-bottom: 24px; }
+        .section { margin-bottom: 24px; }
+        .section-heading { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+        .form-row { display: flex; gap: 16px; margin-bottom: 16px; }
+        .form-row > * { flex: 1; }
+        label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+        label.required::after { content: "*"; color: #e53935; margin-left: 4px; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+        textarea { min-height: 80px; }
+        .file-upload { border: 2px dashed #ccc; border-radius: 6px; padding: 24px; text-align: center; cursor: pointer; }
+        .file-upload input { position: absolute; opacity: 0; }
+        .btn-submit { background: #0062ff; color: white; border: none; padding: 12px 24px; font-size: 16px; border-radius: 6px; cursor: pointer; width: 100%; font-weight: 500; }
+        .btn-submit:hover { background: #0052cc; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="test-banner"><strong>TEST MODE:</strong> This is a synthetic form - no data will be submitted.</div>
+        <div class="job-title">Frontend Developer</div>
+        <div class="company">NexaFlow</div>
+        <div class="job-meta"><span>📍 Remote</span><span>• ID: NF-FE-2024-012</span></div>
+        
+        <form id="applicationForm">
+            <div class="section">
+                <div class="section-heading">Contact Information</div>
+                <div class="form-row">
+                    <div><label class="required">Full Name</label><input type="text" name="fullName" required></div>
+                    <div><label class="required">Email</label><input type="email" name="email" required></div>
+                </div>
+                <div class="form-row">
+                    <div><label class="required">Phone</label><input type="tel" name="phone" required></div>
+                    <div><label>LinkedIn URL</label><input type="url" name="linkedin"></div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-heading">Current Situation</div>
+                <div class="form-row">
+                    <div><label class="required">Current Company</label><input type="text" name="currentCompany" required></div>
+                    <div><label class="required">Current Title</label><input type="text" name="currentTitle" required></div>
+                </div>
+                <label>Notice Period</label>
+                <select name="noticePeriod"><option value="">Select...</option><option>Immediate</option><option>2 weeks</option><option>4 weeks</option><option>None</option></select>
+            </div>
+            
+            <div class="section">
+                <div class="section-heading">Availability & Documents</div>
+                <label>Resume *</label>
+                <div class="file-upload"><input type="file" name="resume" accept=".pdf,.doc,.docx"><p>Upload resume (PDF, DOC, or DOCX)</p></div>
+                <label>Cover Letter</label>
+                <div class="file-upload"><input type="file" name="coverLetter" accept=".pdf,.doc,.docx"><p>Optional</p></div>
+            </div>
+            
+            <div class="section">
+                <div class="section-heading">Questions</div>
+                <label>Why NexaFlow?</label>
+                <textarea name="q1" placeholder="Your response..."></textarea>
+                <label style="margin-top: 16px;">Technical experience summary</label>
+                <textarea name="q2" placeholder="Your response..."></textarea>
+            </div>
+            
+            <button type="button" id="submitBtn" class="btn-submit">Submit Application</button>
+        </form>
+    </div>
+    <script>
+        var submitBtn = document.getElementById('submitBtn');
+        submitBtn.addEventListener('click', function() {
+            alert('TEST MODE ACTIVE: This would normally submit the application, but no data was sent anywhere.');
+        });
+    </script>
+</body>
+</html>

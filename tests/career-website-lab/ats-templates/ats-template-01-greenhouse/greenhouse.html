@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apply at TechVenture Corp - Software Engineer | Greenhouse</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: #f5f7fa;
+            margin: 0;
+            padding: 20px;
+        }
+        .container { max-width: 600px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .header { text-align: center; margin-bottom: 30px; }
+        .logo { font-size: 24px; font-weight: bold; color: #2c3e50; margin-bottom: 10px; }
+        .stage-indicator { background: #ecf0f1; padding: 10px; border-radius: 4px; margin-bottom: 20px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-weight: 500; margin-bottom: 5px; }
+        .form-group input[type="text"], .form-group input[type="email"], .form-group input[type="tel"], .form-group textarea { w: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+        .form-group textarea { min-height: 80px; resize: vertical; }
+        .question-box { background: #f8f9fa; border-left: 4px solid #3498db; padding: 15px; margin: 15px 0; }
+        .submit-btn { background: #3498db; color: white; border: none; padding: 12px 24px; font-size: 16px; border-radius: 4px; cursor: pointer; transition: background 0.3s; }
+        .submit-btn:hover { background: #2980b9; }
+        .test-mode-banner { background: #fff3cd; border: 1px solid #ffc107; padding: 10px; text-align: center; border-radius: 4px; margin-bottom: 20px; font-weight: 500; }
+        .required::after { content: " *"; color: #e74c3c; }
+        .success-message { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; padding: 15px; border-radius: 4px; display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- TEST MODE INDICATOR -->
+        <div class="test-mode-banner">
+            <strong>TEST MODE:</strong> This is a synthetic job application for testing purposes only.
+            No real submission will occur.
+        </div>
+
+        <div class="header">
+            <div class="logo">TechVenture Corp</div>
+            <h2>Software Engineer - Application</h2>
+            <p style="color: #666;">Job ID: TV-2024-SE-001</p>
+        </div>
+
+        <div class="stage-indicator">
+            <strong>Step 3 of 5:</strong> Application Form
+        </div>
+
+        <h3>Personal Information</h3>
+
+        <div class="form-group">
+            <label class="required" for="fullName">Full Name</label>
+            <input type="text" id="fullName" name="fullName" required>
+        </div>
+
+        <div class="form-group">
+            <label class="required" for="email">Email Address</label>
+            <input type="email" id="email" name="email" required>
+        </div>
+
+        <div class="form-group">
+            <label class="required" for="phone">Phone Number</label>
+            <input type="tel" id="phone" name="phone" required>
+        </div>
+
+        <div class="form-group">
+            <label class="required" for="location">City, State</label>
+            <input type="text" id="location" name="location" placeholder="San Francisco, CA" required>
+        </div>
+
+        <h3>Work Experience</h3>
+
+        <div class="form-group">
+            <label class="required" for="currentEmployer">Current Employer</label>
+            <input type="text" id="currentEmployer" name="currentEmployer" required>
+        </div>
+
+        <div class="form-group">
+            <label class="required" for="currentTitle">Current Title</label>
+            <input type="text" id="currentTitle" name="currentTitle" required>
+        </div>
+
+        <div class="form-group">
+            <label class="required" for="experienceYears">Years of Experience</label>
+            <input type="number" id="experienceYears" name="experienceYears" min="0" max="50" required>
+        </div>
+
+        <div class="form-group">
+            <label for="employmentType">Employment Type</label>
+            <select id="employmentType" name="employmentType">
+                <option value="">Select...</option>
+                <option value="full-time">Full-time</option>
+                <option value="part-time">Part-time</option>
+                <option value="contract">Contract</option>
+                <option value="remote">Remote</option>
+            </select>
+        </div>
+
+        <h3>Availability</h3>
+
+        <div class="form-group">
+            <label class="required">Notice Period</label>
+            <div style="margin-top: 10px;">
+                <input type="radio" id="notice_immediate" name="noticePeriod" value="immediate">
+                <label for="notice_immediate" style="display: inline;">Immediate</label><br>
+                <input type="radio" id="notice_2weeks" name="noticePeriod" value="2-weeks">
+                <label for="notice_2weeks" style="display: inline;">2 weeks</label><br>
+                <input type="radio" id="notice_4weeks" name="noticePeriod" value="4-weeks">
+                <label for="notice_4weeks" style="display: inline;">4 weeks</label>
+            </div>
+        </div>
+
+        <h3>Interview Questions</h3>
+
+        <div class="question-box">
+            <p><strong>Question 1:</strong> Tell us about your most challenging technical project.</p>
+            <textarea id="q1_challenging_project" name="q1_challenging_project"></textarea>
+        </div>
+
+        <div class="question-box">
+            <p><strong>Question 2:</strong> Why do you want to work at our company?</p>
+            <textarea id="q2_why_our_company" name="q2_why_our_company"></textarea>
+        </div>
+
+        <div class="question-box">
+            <p><strong>Question 3:</strong> What is your expected salary range?</p>
+            <input type="text" id="q3_salary_range" name="q3_salary_range" placeholder="$140,000 - $180,000">
+        </div>
+
+        <div class="form-group">
+            <label for="resume">Resume <small>(PDF, DOC, or DOCX, max 5MB)</small></label>
+            <input type="file" id="resume" name="resume" accept=".pdf,.doc,.docx">
+        </div>
+
+        <div id="successMessage" class="success-message" id="submit-status">
+            Your application has been submitted successfully! (TEST MODE)
+        </div>
+
+        <button type="button" id="submitBtn" class="submit-btn" style="margin-top: 20px;">
+            Save and Continue
+        </button>
+    </div>
+
+    <script>
+        // TEST MODE: Form handler that doesn't submit anywhere
+        document.getElementById('submitBtn').addEventListener('click', function() {
+            const form = document.getElementById('application-form') || document.querySelector('.container');
+            const status = document.getElementById('successMessage');
+
+            // Validate required fields
+            const requiredFields = ['fullName', 'email', 'phone', 'currentEmployer', 'currentTitle', 'experienceYears'];
+            let valid = true;
+            requiredFields.forEach(id => {
+                const el = document.getElementById(id);
+                if (el && !el.value.trim()) {
+                    el.style.borderColor = '#e74c3c';
+                    valid = false;
+                } else if (el) {
+                    el.style.borderColor = '#ddd';
+                }
+            });
+
+            if (!valid) {
+                status.textContent = 'Please fill in all required fields.';
+                status.style.display = 'block';
+                status.style.background = '#f8d7da';
+                status.style.border = '1px solid #f5c6cb';
+                status.style.color = '#721c24';
+                return;
+            }
+
+            // TEST MODE: Show success but don't actually submit
+            status.style.display = 'block';
+            status.style.background = '#d4edda';
+            status.style.border = '1px solid #c3e6cb';
+            status.style.color = '#155724';
+            status.textContent = 'Application saved successfully! (TEST MODE - not submitted)';
+
+            // Block actual form submission
+            setTimeout(() => {
+                alert('TEST MODE ACTIVE: This would normally submit the application, but no data was sent anywhere.');
+            }, 500);
+        });
+    </script>
+</body>
+</html>

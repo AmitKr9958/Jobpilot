@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mobile App Developer - SwiftStack | Workable</title>
+    <style>
+        body {
+            font-family: 'Open Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #222;
+            background: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+        }
+        .container { max-width: 650px; margin: 0 auto; background: white; padding: 32px; border-radius: 8px; }
+        .test-banner { background: #e6f7ff; border-left: 4px solid #1890ff; padding: 16px; margin-bottom: 24px; }
+        .job-title { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+        .company { font-size: 20px; color: #666; margin-bottom: 16px; }
+        .meta { font-size: 14px; color: #888; margin-bottom: 24px; }
+        .section { margin-bottom: 32px; }
+        .section-header { font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+        .field { margin-bottom: 20px; }
+        .field label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; }
+        .field.required label::after { content: "*"; color: #f50; margin-left: 4px; }
+        .field input, .field select, .field textarea { width: 100%; padding: 12px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 15px; }
+        .field textarea { min-height: 100px; }
+        .file-dropzone { border: 2px dashed #bbb; border-radius: 6px; padding: 28px; text-align: center; cursor: pointer; transition: all 0.2s; }
+        .file-dropzone:hover { border-color: #999; background: #f9f9f9; }
+        .file-dropzone input { position: absolute; opacity: 0; }
+        .file-dropzone p { margin: 12px 0 0; color: #666; }
+        .radio-option { display: block; padding: 8px 0; }
+        .checkbox-option { display: block; padding: 6px 0; }
+        .submit-btn { background: #52c41a; color: white; border: none; padding: 14px 28px; font-size: 16px; font-weight: 600; border-radius: 6px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="test-banner"><strong>TEST MODE:</strong> This is a synthetic form - no data will be submitted.</div>
+        <div class="job-title">Mobile App Developer</div>
+        <div class="company">SwiftStack</div>
+        <div class="meta">📍 New York, NY • Full-time • Posted: Dec 15, 2024</div>
+        
+        <form id="applicationForm">
+            <div class="section">
+                <div class="section-header">Personal Information</div>
+                <div class="field">
+                    <label class="required">Full Name</label><input type="text" name="fullName" required>
+                </div>
+                <div class="field">
+                    <label class="required">Email</label><input type="email" name="email" required>
+                </div>
+                <div class="field">
+                    <label class="required">Phone</label><input type="tel" name="phone" required>
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-header">Current Situation</div>
+                <div class="field">
+                    <label>Current Company</label><input type="text" name="currentCompany">
+                </div>
+                <div class="field">
+                    <label>Current Title / Role</label><input type="text" name="currentTitle">
+                </div>
+                <div class="field">
+                    <label>LinkedIn Profile</label><input type="url" name="linkedin" placeholder="https://linkedin.com/in/...">
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-header">Documents to Upload</div>
+                <div class="field">
+                    <label class="required">Resume *</label>
+                    <div class="file-dropzone"><input type="file" name="resume" accept=".pdf,.doc,.docx"><p>Upload resume (PDF, DOC, DOCX)</p></div>
+                </div>
+                <div class="field">
+                    <label>Cover Letter</label>
+                    <div class="file-dropzone"><input type="file" name="coverLetter" accept=".pdf,.doc,.docx"><p>Optional</p></div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-header">Availability & Work Authorization</div>
+                <div class="field">
+                    <label>Earliest Start Date</label>
+                    <select name="earliestStart"><option value="">Select date</option><option>ASAP</option><option>2 weeks</option><option>1 month</option><option>3 months</option></select>
+                </div>
+                <div class="field">
+                    <label>Work Authorization</label>
+                    <div class="radio-option"><input type="radio" name="workAuth" value="citizen" checked> US Citizen</div>
+                    <div class="radio-option"><input type="radio" name="workAuth" value="greenCard"> Green Card</div>
+                    <div class="radio-option"><input type="radio" name="workAuth" value="h1b"> H-1B Visa</div>
+                    <div class="radio-option"><input type="radio" name="workAuth" value="other"> Other Visa</div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-header">Questions</div>
+                <div class="field">
+                    <label>What is your experience with iOS and Swift?</label>
+                    <textarea name="swiftExperience"></textarea>
+                </div>
+                <div class="field">
+                    <label>Why do you want to join SwiftStack?</label>
+                    <textarea name="whySwiftStack"></textarea>
+                </div>
+            </div>
+            
+            <button type="button" id="submitBtn" class="submit-btn">Submit Application</button>
+        </form>
+    </div>
+    <script>
+        var submitBtn = document.getElementById('submitBtn');
+        submitBtn.addEventListener('click', function() {
+            alert('TEST MODE ACTIVE: This would normally submit the application, but no data was sent anywhere.');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Backend Engineer - DataScale Co</title>
+  <style>
+    :root {
+      --primary-color: #2d3748;
+      --secondary-color: #4a5568;
+      --accent-color: #c53030;
+      --background-color: #ffffff;
+      --form-bg: #faf0f0;
+    }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 20px; background: var(--background-color); }
+    .container { max-width: 800px; margin: 0 auto; }
+    h1 { color: var(--primary-color); font-size: 24px; margin-bottom: 4px; }
+    .subtitle { color: var(--secondary-color); font-size: 14px; margin-bottom: 32px; }
+    .form-section { background: var(--form-bg); padding: 24px; border-radius: 8px; margin-bottom: 24px; border: 1px solid #e2e8f0; }
+    .form-section h2 { color: var(--primary-color); font-size: 16px; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; margin-bottom: 6px; font-weight: 500; color: var(--primary-color); }
+    .form-group.full-width input, .form-group.full-width select, .form-group.full-width textarea { width: 100%; padding: 8px; border: 1px solid #cbd5e0; border-radius: 4px; font-size: 14px; }
+    .form-group.half-width { width: 48%; display: inline-block; margin-right: 4%; }
+    .form-group.half-width:last-child { margin-right: 0; }
+    .form-group textarea { resize: vertical; min-height: 100px; padding: 8px; font-size: 14px; }
+    .file-upload { border: 2px dashed #a0aec0; border-radius: 8px; padding: 20px; text-align: center; margin: 16px 0; color: #718096; }
+    .file-upload:hover { border-color: #c53030; background: #fecaca; }
+    .file-upload input { display: none; }
+    .btn { display: inline-block; padding: 10px 20px; background: var(--accent-color); color: white; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; width: 100%; }
+    .btn:hover { background: #9b2c2c; }
+    .field-meta { font-size: 11px; color: #718096; margin-top: 4px; display: block; }
+    .ats-badge { display: inline-block; padding: 3px 8px; background: #e2e8f0; border-radius: 4px; font-size: 11px; margin-right: 4px; }
+    .tag { display: inline-block; padding: 2px 6px; background: #e53e3e; color: white; border-radius: 4px; font-size: 11px; margin-right: 2px; margin-bottom: 2px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Backend Engineer</h1>
+    <div class="subtitle">
+      <span class="ats-badge">Ashby</span> Careers • Full-time • Remote
+    </div>
+
+    <div class="form-section">
+      <h2>Candidate Profile</h2>
+      <div class="form-group full-width">
+        <label for="full_name">Full Name</label>
+        <input type="text" id="full_name" placeholder="Full name" required>
+      </div>
+      <div class="form-group full-width">
+        <label for="email">Email</label>
+        <input type="email" id="email" placeholder="you@email.com" required>
+      </div>
+      <div class="form-group full-width">
+        <label for="phone">Phone</label>
+        <input type="tel" id="phone" placeholder="(555) 123-4567">
+      </div>
+      <div class="form-group full-width">
+        <label for="linkedin">LinkedIn Profile</label>
+        <input type="text" id="linkedin" placeholder="linkedin.com/in/">
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2>Professional Experience</h2>
+      <div class="form-group full-width">
+        <label for="current_company">Current Company</label>
+        <input type="text" id="current_company" placeholder="Current company (optional)">
+      </div>
+      <div class="form-group half-width">
+        <label for="current_title">Current Title</label>
+        <input type="text" id="current_title" placeholder="Current title (optional)">
+      </div>
+      <div class="form-group full-width">
+        <label for="years_exp">Years of Experience</label>
+        <input type="number" id="years_exp" min="0" placeholder="e.g., 5">
+      </div>
+      <div class="form-group full-width">
+        <label for="notice_period">Notice Period</label>
+        <input type="text" id="notice_period" placeholder="e.g., 2 weeks">
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2>Technical Skills</h2>
+      <div class="form-group full-width">
+        <label for="languages">Languages</label>
+        <textarea id="languages" placeholder="e.g., Python, Java, Go"></textarea>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2>Education</h2>
+      <div class="form-group full-width">
+        <label for="degree">Degree</label>
+        <input type="text" id="degree" placeholder="e.g., BS Computer Science">
+      </div>
+      <div class="form-group full-width">
+        <label for="university">University</label>
+        <input type="text" id="university" placeholder="e.g., Stanford University">
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2>Projects</h2>
+      <div class="form-group full-width">
+        <label for="recent_project">Recent Project</label>
+        <textarea id="recent_project" placeholder="Describe your most recent project..."></textarea>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2>Resume Upload</h2>
+      <div class="file-upload">
+        <label for="resume_upload">Upload Resume</label>
+        <input type="file" id="resume_upload" name="resume_upload" accept=".pdf,.doc,.docx">
+      </div>
+      <p class="field-meta">PDF, DOC, DOCX accepted • Max 10MB</p>
+    </div>
+
+    <div class="form-section">
+      <h2>Screening Questions</h2>
+      <div class="form-group">
+        <label>Are you legally authorized to work in the United States?</label>
+        <select class="country-select">
+          <option value="yes">Yes - I am a U.S. citizen, permanent resident, or have a valid work authorization</option>
+          <option value="no">No</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>What is your experience with large-scale data pipelines?</label>
+        <textarea placeholder="Describe your experience..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Are you comfortable with remote work?</label>
+        <select>
+          <option value="yes">Yes</option>
+          <option value="no">No</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn" type="submit">Submit Application</button>
+  </div>
+</body>
+</html>

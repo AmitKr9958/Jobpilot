@@ -1,0 +1,122 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String?
+  avatarUrl    String?
+  isPro        Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  profile      Profile?
+  resumes      Resume[]
+  savedJobs    SavedJob[]
+  matches      JobMatch[]
+  applications Application[]
+}
+
+model Profile {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  headline         String?
+  summary          String?
+  skills           String
+  experienceYears  Float?
+  currentTitle     String?
+  location         String?
+  willingRemote    Boolean  @default(true)
+  expectedSalaryMin Int?
+  expectedSalaryMax Int?
+  updatedAt        DateTime @updatedAt
+}
+
+model Resume {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileUrl      String
+  parsedText   String
+  parsedSkills String
+  isPrimary    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+}
+
+model Job {
+  id             String      @id @default(cuid())
+  externalId    String?     @unique
+  source        String
+  sourceUrl     String
+  title         String
+  company       String
+  companyLogo   String?
+  location      String
+  jobType       String
+  employmentType String?
+  salaryMin     Int?
+  salaryMax     Int?
+  description   String
+  requirements  String
+  postedAt      DateTime
+  isActive      Boolean     @default(true)
+  createdAt     DateTime    @default(now())
+  matches       JobMatch[]
+  savedBy       SavedJob[]
+  applications  Application[]
+}
+
+model JobMatch {
+  id           String   @id @default(cuid())
+  userId       String
+  jobId        String
+  job          Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  score        Int
+  matchedSkills String
+  missingSkills String
+  aiReason     String?
+  createdAt    DateTime @default(now())
+
+  @@unique([userId, jobId])
+  @@index([userId, score(sort: Desc)])
+}
+
+model SavedJob {
+  id        String   @id @default(cuid())
+  userId    String
+  jobId     String
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  savedVia  String   @default("WEB")
+  createdAt DateTime @default(now())
+
+  @@unique([userId, jobId])
+}
+
+model Application {
+  id        String   @id @default(cuid())
+  userId    String
+  jobId     String
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status    String   @default("APPLIED")
+  appliedVia String  @default("WEB")
+  appliedAt DateTime @default(now())
+
+  @@unique([userId, jobId])
+}
+
+model McpApiKey {
+  id         String   @id @default(cuid())
+  key        String   @unique
+  userId     String
+  callsUsed  Int      @default(0)
+  callsLimit Int      @default(10000)
+  createdAt  DateTime @default(now())
+}

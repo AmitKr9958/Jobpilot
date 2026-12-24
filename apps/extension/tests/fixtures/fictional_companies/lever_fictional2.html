@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Designer - GrowthCo</title>
+  <style>
+    :root {
+      --primary-color: #2d3748;
+      --secondary-color: #4a5568;
+      --accent-color: #f6ad55;
+      --background-color: #ffffff;
+      --form-bg: #fafaf9;
+    }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 20px; background: var(--background-color); }
+    .container { max-width: 720px; margin: 0 auto; }
+    h1 { color: var(--primary-color); font-size: 22px; margin-bottom: 8px; }
+    .subtitle { color: var(--secondary-color); font-size: 13px; margin-bottom: 28px; letter-spacing: 0.5px; }
+    .form-section { background: var(--form-bg); padding: 22px; border-radius: 6px; margin-bottom: 22px; border: 1px solid #e2e8f0; }
+    .form-section h2 { color: var(--primary-color); font-size: 15px; margin-bottom: 14px; padding-bottom: 6px; border-bottom: 1px solid #e2e8f0; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; margin-bottom: 5px; font-weight: 500; color: var(--primary-color); font-size: 13px; }
+    .form-group.full-width input, .form-group.full-width select, .form-group.full-width textarea { width: 100%; padding: 7px; border: 1px solid #cbd5e0; border-radius: 4px; font-size: 13px; }
+    .form-group.half-width { width: 49%; display: inline-block; margin-right: 2%; }
+    .form-group.half-width:last-child { margin-right: 0; }
+    .form-group textarea { resize: vertical; min-height: 90px; padding: 7px; font-size: 13px; }
+    .file-upload { border: 2px dashed #a0aec0; border-radius: 4px; padding: 18px; text-align: center; margin: 14px 0; color: #718096; font-size: 13px; }
+    .file-upload:hover { border-color: #f6ad55; background: #fffaf0; }
+    .file-upload input { display: none; }
+    .btn { display: inline-block; padding: 9px 18px; background: var(--accent-color); color: white; border: none; border-radius: 4px; font-size: 13px; cursor: pointer; width: 100%; }
+    .btn:hover { background: #e69545; }
+    .field-meta { font-size: 10px; color: #718096; margin-top: 3px; display: block; }
+    .ats-badge { display: inline-block; padding: 3px 8px; background: #e2e8f0; border-radius: 4px; font-size: 11px; margin-right: 4px; }
+    .tag { display: inline-block; padding: 2px 6px; background: #ed8936; color: white; border-radius: 3px; font-size: 11px; margin-right: 4px; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Product Designer</h1>
+    <div class="subtitle">
+      <span class="ats-badge">Lever</span> • Full-time • Hybrid
+    </div>
+
+    <div class="form-section">
+      <h2>Contact Information</h2>
+      <div class="form-group full-width">
+        <label for="full_name">Full Name</label>
+        <input type="text" id="full_name" placeholder="Full name" required>
+      </div>
+      <div class="form-group half-width">
+        <label for="email">Email</label>
+        <input type="email" id="email" placeholder="email@example.com" required>
+      </div>
+      <div class="form-group half-width">
+        <label for="phone">Phone</label>
+        <input type="tel" id="phone" placeholder="+1 (555) 123-4567">
+      </div>
+      <div class="form-group full-width">
+        <label for="linkedin">LinkedIn Profile</label>
+        <input type="text" id="linkedin" placeholder="linkedin.com/in/">
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2>Professional Experience</h2>
+      <div class="form-group full-width">
+        <label for="current_company">Current Employer</label>
+        <input type="text" id="current_company" placeholder="Current company (optional)">
+      </div>
+      <div class="form-group half-width">
+        <label for="current_title">Current Title</label>
+        <input type="text" id="current_title" placeholder="Current title (optional)">
+      </div>
+      <div class="form-group full-width">
+        <label for="years_exp">Years of Professional Experience</label>
+        <input type="number" id="years_exp" min="0" placeholder="e.g., 5">
+      </div>
+      <div class="form-group full-width">
+        <label for="notice_period">Notice Period</label>
+        <input type="text" id="notice_period" placeholder="e.g., 2 weeks">
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2>Portfolio</h2>
+      <div class="form-group full-width">
+        <label for="portfolio_url">Portfolio/Website URL</label>
+        <input type="url" id="portfolio_url" placeholder="https://yourportfolio.com">
+      </div>
+      <div class="form-group full-width">
+        <label for="github">GitHub Profile</label>
+        <input type="text" id="github" placeholder="github.com/username">
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2>Resume Upload</h2>
+      <div class="file-upload">
+        <label for="resume_upload">Upload Resume</label>
+        <input type="file" id="resume_upload" name="resume_upload" accept=".pdf,.doc,.docx">
+      </div>
+      <p class="field-meta">PDF, DOC, DOCX accepted • Max 10MB</p>
+    </div>
+
+    <div class="form-section">
+      <h2>Screening Questions</h2>
+      <div class="screening-question">
+        <label>Do you have experience designing consumer-facing products?</label>
+        <select>
+          <option value="yes">Yes</option>
+          <option value="no">No</option>
+        </select>
+      </div>
+      <div class="screening-question">
+        <label>What is your design process for creating a new product feature?</label>
+        <textarea placeholder="Describe your process..."></textarea>
+      </div>
+      <div class="screening-question">
+        <label>Are you comfortable presenting designs to stakeholders?</label>
+        <select>
+          <option value="yes">Yes</option>
+          <option value="no">No</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn" type="submit">Submit Application</button>
+  </div>
+</body>
+</html>

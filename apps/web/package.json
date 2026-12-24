@@ -1,0 +1,44 @@
+{
+  "name": "ai-jobpilot-pro-frontend",
+  "version": "4.0.0",
+  "private": true,
+  "description": "AI JobPilot Pro - AI-powered job search, resume optimization & application automation dashboard.",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "node server.js",
+    "lint": "eslint . --max-warnings=0 && tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "postbuild": "node scripts/generate-csp-hashes.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "^0.532.0",
+    "next": "16.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "recharts": "^2.15.2",
+    "uuid": "^11.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22",
+    "@types/react": "19.3.1",
+    "@types/react-dom": "19.3.0",
+    "@types/uuid": "^10.0.0",
+    "autoprefixer": "^10",
+    "eslint": "^9.20.0",
+    "eslint-config-next": "^16.5.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "postcss": "^8",
+    "tailwindcss": "^4",
+    "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "typescript": "^5.9.3",
+    "@typescript-eslint/eslint-plugin": "^8.0.0",
+    "@typescript-eslint/parser": "^8.0.0",
+    "@typescript-eslint/typescript-estree": "^8.0.0",
+    "@typescript-eslint/utils": "^8.0.0",
+    "@typescript-eslint/type-utils": "^8.0.0"
+  }
+}

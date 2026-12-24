@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><link rel="icon" href="data:,"><meta charset="utf-8"><title>Senior Power BI Developer — Greenhouse</title></head>
+<body><main>
+<h1>Senior Power BI Developer</h1>
+<p>Acme Analytics · Delhi NCR · ₹18,00,000 - ₹28,00,000 LPA</p>
+<form id="application" onsubmit="return false">
+  <section id="step1">
+    <label for="full_name">Full name</label><input id="full_name" name="full_name" type="text">
+    <label for="email">Email</label><input id="email" name="email" type="email">
+    <label for="phone">Phone number</label><input id="phone" name="phone" type="tel">
+    <label for="location">Current location</label>
+    <select id="location" name="location"><option value="">Select</option><option value="Delhi NCR">Delhi NCR</option><option value="Gurugram">Gurugram</option></select>
+    <label for="linkedin_url">LinkedIn URL</label><input id="linkedin_url" name="linkedin_url" type="url" placeholder="LinkedIn profile">
+    <button type="button" id="next">Next</button>
+  </section>
+  <section id="step2" hidden>
+    <label for="experience">Total years of experience</label><input id="experience" name="experience" type="number">
+    <fieldset><legend>Are you authorized to work?</legend>
+      <label><input type="radio" name="work_auth" value="Yes"> Yes</label>
+      <label><input type="radio" name="work_auth" value="No"> No</label>
+    </fieldset>
+    <label><input type="checkbox" name="relocate"> Willing to relocate</label>
+    <label for="cover_letter">Cover letter</label><textarea id="cover_letter" name="cover_letter" rows="4"></textarea>
+    <label for="resume">Upload resume</label><input id="resume" name="resume" type="file">
+    <button type="button">Submit application (TEST ONLY - never clicked)</button>
+  </section>
+</form>
+</main>
+<script>
+document.getElementById('next').addEventListener('click', function () {
+  document.getElementById('step1').hidden = true;
+  document.getElementById('step2').hidden = false;
+});
+// Dynamically loaded field (Lever/Greenhouse often add these after an XHR).
+setTimeout(function () {
+  var l = document.createElement('label'); l.textContent = 'Expected salary';
+  var i = document.createElement('input'); i.type = 'text'; i.name = 'expected_salary'; i.id = 'expected_salary';
+  document.getElementById('step2').appendChild(l); document.getElementById('step2').appendChild(i);
+}, 300);
+</script>
+</body></html>

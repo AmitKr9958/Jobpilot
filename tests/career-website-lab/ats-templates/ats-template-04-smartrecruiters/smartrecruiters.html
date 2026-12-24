@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Engineer - CloudScale Technologies | SmartRecruiters</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: #f5f5f5;
+            margin: 0;
+            padding: 20px;
+        }
+        .wrapper {
+            max-width: 650px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.08);
+        }
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            margin: -16px -30px 24px -30px;
+            border-radius: 8px 8px 0 0;
+        }
+        .header h1 { margin: 0 0 8px 0; font-size: 22px; }
+        .header p { margin: 0; opacity: 0.9; font-size: 14px; }
+        .test-banner {
+            background: #fffbdd;
+            border: 1px solid #ffc107;
+            padding: 12px 16px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        .test-banner strong { color: #856404; }
+        .section { margin-bottom: 24px; }
+        .section-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #eee;
+        }
+        .form-group { margin-bottom: 20px; }
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: #555;
+            margin-bottom: 5px;
+        }
+        label.required::after { content: " *"; color: #c00; }
+        input[type="text"], input[type="email"], input[type="tel"], input[type="url"], input[type="number"], select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        textarea { min-height: 60px; }
+        select { min-height: 36px; }
+        .file-input {
+            border: 2px dashed #ccc;
+            padding: 20px;
+            text-align: center;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .file-input input { position: absolute; opacity: 0; }
+        .btn-submit {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: 500;
+        }
+        .btn-submit:hover { background: #2980b9; }
+        .success-msg {
+            background: #d4edda;
+            color: #155724;
+            padding: 12px;
+            border-radius: 4px;
+            margin-top: 16px;
+            display: none;
+        }
+        .job-info {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        .job-info p { margin: 4px 0; }
+    </style>
+</head>
+<body>
+    <div class="wrapper">
+        <div class="test-banner">
+            <strong>TEST MODE:</strong> Synthetic application form. No data will be sent anywhere.
+        </div>
+
+        <div class="header">
+            <h1>CloudScale Technologies</h1>
+            <p>Data Engineer Position</p>
+        </div>
+
+        <div class="job-info">
+            <p><strong>Job ID:</strong> CST-DE-2024-045</p>
+            <p><strong>Location:</strong> Remote / Seattle, WA</p>
+            <p><strong>Department:</strong> Data & Analytics</p>
+        </div>
+
+        <form id="applicationForm">
+            <div class="section">
+                <div class="section-title">Personal Information</div>
+
+                <div class="form-group">
+                    <label class="required" for="fullName">Full Name *</label>
+                    <input type="text" id="fullName" name="fullName" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="required" for="email">Email Address *</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="required" for="phone">Phone Number *</label>
+                    <input type="tel" id="phone" name="phone" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="linkedin">LinkedIn Profile URL</label>
+                    <input type="url" id="linkedin" name="linkedin">
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Current Position</div>
+
+                <div class="form-group">
+                    <label class="required" for="currentEmployer">Current Company *</label>
+                    <input type="text" id="currentEmployer" name="currentEmployer" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="required" for="jobTitle">Current Title *</label>
+                    <input type="text" id="jobTitle" name="jobTitle" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="startDate">Start Date</label>
+                    <input type="text" id="startDate" name="startDate" placeholder="Month, Year">
+                </div>
+
+                <div class="form-group">
+                    <label for="linkedinCurrent">Link to LinkedIn (Current Role)</label>
+                    <input type="url" id="linkedinCurrent" name="linkedinCurrent">
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Education & Skills</div>
+
+                <div class="form-group">
+                    <label for="degree">Most Recent Degree</label>
+                    <input type="text" id="degree" name="degree">
+                </div>
+
+                <div class="form-group">
+                    <label for="school">School/University</label>
+                    <input type="text" id="school" name="school">
+                </div>
+
+                <div class="form-group">
+                    <label for="graduationYear">Graduation Year</label>
+                    <input type="number" id="graduationYear" name="graduationYear" min="1990" max="2030">
+                </div>
+
+                <div class="form-group">
+                    <label for="skills">Key Skills (comma separated)</label>
+                    <input type="text" id="skills" name="skills" placeholder="e.g., Python, SQL, Spark, AWS">
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Documents</div>
+
+                <div class="form-group">
+                    <label for="resume">Resume *</label>
+                    <div class="file-input">
+                        <input type="file" id="resume" name="resume" accept=".pdf,.doc,.docx">
+                        <p>Click to upload (PDF, DOC, DOCX - max 10MB)</p>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="coverLetter">Cover Letter</label>
+                    <div class="file-input">
+                        <input type="file" id="coverLetter" name="coverLetter" accept=".pdf,.doc,.docx">
+                        <p>Optional - click to upload</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Application Questions</div>
+
+                <div class="form-group">
+                    <label for="q1">What drew you to CloudScale Technologies?</label>
+                    <textarea id="q1" name="q1" placeholder="Your response..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="q2">Describe a challenging data problem you solved</label>
+                    <textarea id="q2" name="q2" placeholder="Your response..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="q3">How would you approach migrating on-prem data to cloud?</label>
+                    <textarea id="q3" name="q3" placeholder="Your response..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="q4">Do you have authorization to work in the US without sponsorship?</label>
+                    <select id="q4" name="q4">
+                        <option value="">Select...</option>
+                        <option value="Yes, I do">Yes, I do</option>
+                        <option value="Yes, with sponsorship">Yes, with sponsorship</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="q5">What are your salary expectations?</label>
+                    <input type="text" id="q5" name="q5">
+                </div>
+
+                <div class="form-group">
+                    <label>What is your current employment status?</label>
+                    <div class="radio-option">
+                        <input type="radio" id="status_employed" name="employmentStatus" value="employed">
+                        <label for="status_employed">Employed, looking to switch</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="status_unemployed" name="employmentStatus" value="unemployed">
+                        <label for="status_unemployed">Actively looking</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="status_notlooking" name="employmentStatus" value="not-looking">
+                        <label for="status_notlooking">Not actively looking, open to opportunities</label>
+                    </div>
+                </div>
+            </div>
+
+            <div id="successMessage" class="success-msg"></div>
+
+            <button type="button" id="submitBtn" class="btn-submit">
+                Submit Application
+            </button>
+        </form>
+    </div>
+
+    <script>
+        var submitBtn = document.getElementById('submitBtn');
+        var successMsg = document.getElementById('successMessage');
+
+        submitBtn.addEventListener('click', function() {
+            var requiredFields = ['fullName', 'email', 'phone', 'currentEmployer', 'jobTitle', 'resume'];
+            var valid = true;
+
+            requiredFields.forEach(function(id) {
+                var el = document.getElementById(id);
+                if (el && !el.value.trim() && el.type !== 'file' && el.type !== 'radio') {
+                    el.style.borderColor = '#c00';
+                    valid = false;
+                } else if (el) {
+                    el.style.borderColor = '#ccc';
+                }
+            });
+
+            if (!valid) {
+                successMsg.textContent = 'Please fill in all required fields.';
+                successMsg.style.display = 'block';
+                successMsg.style.background = '#f8d7da';
+                successMsg.style.color = '#721c24';
+                return;
+            }
+
+            successMsg.style.display = 'block';
+            successMsg.style.background = '#d4edda';
+            successMsg.style.color = '#155724';
+            successMsg.textContent = 'Application draft saved! (TEST MODE - not submitted)';
+
+            setTimeout(function() {
+                alert('TEST MODE ACTIVE: This would normally submit the application, but no data was sent anywhere.');
+            }, 500);
+        });
+    </script>
+</body>
+</html>

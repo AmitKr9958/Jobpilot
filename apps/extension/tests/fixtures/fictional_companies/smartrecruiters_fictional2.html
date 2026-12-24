@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Full Stack Engineer - TechFlow</title>
+  <style>
+    :root {
+      --primary-color: #2d3748;
+      --secondary-color: #4a5568;
+      --accent-color: #3182ce;
+      --background-color: #ffffff;
+      --form-bg: #fafcf9;
+    }
+    * { box-sizing: border-border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 20px; background: var(--background-color); }
+    .container { max-width: 720px; margin: 0 auto; }
+    h1 { color: var(--primary-color); font-size: 22px; margin-bottom: 8px; }
+    .subtitle { color: var(--secondary-color); font-size: 13px; margin-bottom: 28px; letter-spacing: 0.5px; }
+    .form-section { background: var(--form-bg); padding: 22px; border-radius: 6px; margin-bottom: 22px; border: 1px solid #e2e8f0; }
+    .form-section h2 { color: var(--primary-color); font-size: 15px; margin-bottom: 14px; padding-bottom: 6px; border-bottom: 1px solid #e2e8f0; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; margin-bottom: 5px; font-weight: 500; color: var(--primary-color); font-size: 13px; }
+    .form-group.full-width input, .form-group.full-width select, .form-group.full-width textarea { width: 100%; padding: 7px; border: 1px solid #cbd5e0; border-radius: 4px; font-size: 13px; }
+    .form-group.half-width { width: 49%; display: inline-block; margin-right: 2%; }
+    .form-group.half-width:last-child { margin-right: 0; }
+    .form-group textarea { resize: vertical; min-height: 90px; padding: 7px; font-size: 13px; }
+    .file-upload { border: 2px dashed #a0aec0; border-radius: 4px; padding: 18px; text-align: center; margin: 14px 0; color: #718096; font-size: 13px; }
+    .file-upload:hover { border-color: #3182ce; background: #eff8ff; }
+    .file-upload input { display: none; }
+    .btn { display: inline-block; padding: 9px 18px; background: var(--accent-color); color: white; border: none; border-radius: 4px; font-size: 13px; cursor: pointer; width: 100%; }
+    .btn:hover { background: #2c5aa0; }
+    .field-meta { font-size: 10px; color: #718096; margin-top: 3px; display: block; }
+    .ats-badge { display: inline-block; padding: 3px 8px; background: #e2e8f0; border-radius: 4px; font-size: 11px; margin-right: 4px; }
+    .tag { display: inline-block; padding: 2px 6px; background: #3182ce; color: white; border-radius: 3px; font-size: 11px; margin-right: 4px; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Full Stack Engineer</h1>
+    <div class="subtitle">
+      <span class="ats-badge">SmartRecruiters</span> • Full-time • Remote
+    </div>
+
+    <div class="form-section">
+      <h2>Candidate Information</h2>
+      <div class="form-group full-width">
+        <label for="first_name">First Name</label>
+        <input type="text" id="first_name" placeholder="First name" required>
+      </div>
+      <div class="form-group full-width">
+        <label for="last_name">Last Name</label>
+        <input type="text" id="last_name" placeholder="Last name" required>
+      </div>
+      <div class="form-group half-width">
+        <label for="email">Email</label>
+        <input type="email" id="email" placeholder="you@email.com" required>
+      </div>
+      <div class="form-group half-width">
+        <label for="phone">Phone</label>
+        <input type="tel" id="phone" placeholder="+1 (555) 123-4567">
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2>Professional Experience</h2>
+      <div class="form-group full-width">
+        <label for="current_company">Current Employer</label>
+        <input type="text" id="current_company" placeholder="Current employer (optional)">
+      </div>
+      <div class="form-group half-width">
+        <label for="current_title">Current Title</label>
+        <input type="text" id="current_title" placeholder="Current title (optional)">
+      </div>
+      <div class="form-group full-width">
+        <label for="years_exp">Years of Experience</label>
+        <input type="number" id="years_exp" min="0" placeholder="e.g., 5">
+      </div>
+      <div class="form-group full-width">
+        <label for="notice_period">Notice Period</label>
+        <input type="text" id="notice_period" placeholder="e.g., 2 weeks">
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2>Technical Stack</h2>
+      <div class="form-group full-width">
+        <label for="languages">Programming Languages</label>
+        <textarea id="languages" placeholder="e.g., JavaScript, Python, Go"></textarea>
+      </div>
+      <div class="form-group full-width">
+        <label for="frameworks">Frameworks & Libraries</label>
+        <textarea id="frameworks" placeholder="e.g., React, Node.js, Django"></textarea>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2>Open Source & Projects</h2>
+      <div class="form-group full-width">
+        <label for="open_source">Open Source Projects</label>
+        <textarea id="open_source" placeholder="List your open source contributions or notable projects"></textarea>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2>Resume Upload</h2>
+      <div class="file-upload">
+        <label for="resume_upload">Upload Resume</label>
+        <input type="file" id="resume_upload" name="resume_upload" accept=".pdf,.doc,.docx">
+      </div>
+      <p class="field-meta">PDF, DOC, DOCX accepted • Max 10MB</p>
+    </div>
+
+    <div class="form-section">
+      <h2>Cover Letter</h2>
+      <div class="file-upload">
+        <label for="cover_letter_upload">Upload Cover Letter</label>
+        <input type="file" id="cover_letter_upload" name="cover_letter_upload" accept=".pdf,.doc,.docx">
+      </div>
+      <p class="field-meta">PDF, DOC, DOCX accepted • Max 5MB</p>
+    </div>
+
+    <div class="form-section">
+      <h2>Screening Questions</h2>
+      <div class="form-group">
+        <label>Are you authorized to work in the United States?</label>
+        <select>
+          <option value="yes">Yes</option>
+          <option value="no">No</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Do you have 5+ years of experience with distributed systems?</label>
+        <select>
+          <option value="yes">Yes</option>
+          <option value="no">No</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Are you comfortable working with Kubernetes?</label>
+        <select>
+          <option value="yes">Yes</option>
+          <option value="no">No</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn" type="submit">Submit Application</button>
+  </div>
+</body>
+</html>

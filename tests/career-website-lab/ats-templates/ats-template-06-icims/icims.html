@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Analyst - CloudScale Technologies | ICIMS</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: #f5f5f5;
+            margin: 0;
+            padding: 20px;
+        }
+        .container { max-width: 700px; margin: 0 auto; background: white; padding: 32px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .test-banner { background: #e8f4f8; border-left: 4px solid #2196F3; padding: 16px; margin-bottom: 24px; }
+        .job-title { font-size: 32px; font-weight: 700; margin-bottom: 8px; color: #000; }
+        .company { font-size: 22px; color: #666; margin-bottom: 20px; }
+        .location { display: flex; align-items: center; gap: 8px; color: #666; margin-bottom: 24px; }
+        .section { margin-bottom: 32px; }
+        .section-heading { font-size: 18px; font-weight: 600; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid #eee; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; }
+        .form-group label.required::after { content: "*"; color: #e53935; margin-left: 4px; }
+        .form-group input[type="text"], .form-group input[type="email"], .form-group input[type="tel"], .form-group select, .form-group textarea { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 4px; font-size: 15px; }
+        .form-group textarea { min-height: 100px; resize: vertical; }
+        .file-input { border: 2px dashed #ccc; padding: 24px; text-align: center; border-radius: 4px; cursor: pointer; transition: border-color 0.2s; }
+        .file-input:hover { border-color: #999; }
+        .file-input input { position: absolute; opacity: 0; width: 0; height: 0; }
+        .checkbox-group { display: flex; align-items: center; gap: 8px; }
+        .checkbox-group input { width: auto; }
+        .btn-submit { background: #1976D2; color: white; border: none; padding: 14px 24px; font-size: 16px; font-weight: 500; border-radius: 4px; cursor: pointer; transition: background 0.2s; }
+        .btn-submit:hover { background: #1565C0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="test-banner"><strong>TEST MODE:</strong> This is a synthetic form - no data will be submitted.</div>
+        <div class="job-title">Data Analyst</div>
+        <div class="company">CloudScale Technologies</div>
+        <span class="location">📍 San Francisco, CA (Hybrid)</span><br>
+        <span>Requisition ID: CS-DA-2024-045</span>
+        
+        <form id="applicationForm">
+            <div class="section">
+                <div class="section-heading">Personal Information</div>
+                <div class="form-group">
+                    <label class="required">First Name</label><input type="text" name="firstName" required>
+                </div>
+                <div class="form-group">
+                    <label class="required">Last Name</label><input type="text" name="lastName" required>
+                </div>
+                <div class="form-group">
+                    <label class="required">Email</label><input type="email" name="email" required>
+                </div>
+                <div class="form-group">
+                    <label class="required">Phone</label><input type="tel" name="phone" required>
+                </div>
+                <div class="form-group">
+                    <label class="required">Location</label><input type="text" name="location" placeholder="City, State" required>
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-heading">Work Authorization</div>
+                <div class="form-group">
+                    <label class="required">Work Authorization Status</label>
+                    <select name="workAuthorization" style="display: block; width: 100%; padding: 10px;">
+                        <option value="">Select...</option>
+                        <option>US Citizen</option>
+                        <option>Permanent Resident (Green Card)</option>
+                        <option>Visa Holder - H-1B</option>
+                        <option>Visa Holder - Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Salary Expectation (Annual)</label><input type="text" name="salaryExpectation" placeholder="$0 - $0">
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-heading">Documents</div>
+                <div class="form-group">
+                    <label>Resume *</label>
+                    <div class="file-input"><p>Upload resume (PDF, DOC, DOCX)</p><input type="file" name="resume" accept=".pdf,.doc,.docx"></div>
+                </div>
+                <div class="form-group">
+                    <label>LinkedIn Profile</label><input type="url" name="linkedin" placeholder="https://linkedin.com/in/...">
+                </div>
+                <div class="form-group">
+                    <label>Cover Letter</label>
+                    <div class="file-input"><p>Optional (PDF, DOC, DOCX)</p><input type="file" name="coverLetter" accept=".pdf,.doc,.docx"></div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-heading">Experience Questions</div>
+                <div class="form-group">
+                    <label>What is your most relevant SQL experience?</label>
+                    <textarea name="sqlExperience" placeholder="Please describe your SQL experience..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Describe a time you identified a data insight that drove business decisions.</label>
+                    <textarea name="businessInsight" placeholder="Your response..."></textarea>
+                </div>
+            </div>
+            
+            <button type="button" id="submitBtn" class="btn-submit">Submit Application</button>
+        </form>
+    </div>
+    <script>
+        var submitBtn = document.getElementById('submitBtn');
+        submitBtn.addEventListener('click', function() {
+            alert('TEST MODE ACTIVE: This would normally submit the application, but no data was sent anywhere.');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+- [app-shell.tsx NavIcon fix](apps/web/src/components/app-shell.tsx) — Added missing NavIcon type definition and ComponentType import, matching frontend implementation

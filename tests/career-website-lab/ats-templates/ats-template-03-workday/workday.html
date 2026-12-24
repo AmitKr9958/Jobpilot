@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Application - Workday | TEST MODE</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #2d3748;
+            background: #f0f4f8;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+            background: white;
+            padding: 32px;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        }
+        .header {
+            background: linear-gradient(135deg, #4a5568, #2c5282);
+            color: white;
+            padding: 24px;
+            border-radius: 8px 8px 0 0;
+            margin: -16px -32px 24px -32px;
+        }
+        .header h1 { margin: 0; font-size: 24px; }
+        .header p { margin: 8px 0 0 0; opacity: 0.9; font-size: 14px; }
+        .test-banner {
+            background: #fffaf5;
+            border-left: 4px solid #ecc94b;
+            padding: 16px 20px;
+            margin-bottom: 24px;
+            font-size: 15px;
+        }
+        .test-banner strong { color: #c53030; }
+        .section {
+            margin-bottom: 28px;
+            padding: 20px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            background: #fafafa;
+        }
+        .section h3 {
+            margin: 0 0 16px 0;
+            color: #2d3748;
+            font-size: 16px;
+            font-weight: 600;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 8px;
+        }
+        .field { margin-bottom: 20px; }
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: #4a5568;
+            margin-bottom: 6px;
+        }
+        label.required::after { content: " *"; color: #e53e3e; }
+        input[type="text"], input[type="email"], input[type="tel"], input[type="url"], input[type="number"], select, textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e0;
+            border-radius: 4px;
+            font-size: 14px;
+            background: white;
+        }
+        textarea { min-height: 70px; resize: vertical; }
+        select { background: white; cursor: pointer; }
+        .multi-column { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .file-upload {
+            border: 2px dashed #cbd5e0;
+            border-radius: 6px;
+            padding: 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: border 0.2s;
+        }
+        .file-upload:hover { border-color: #3182ce; }
+        .file-upload input { display: none; }
+        .radio-group { display: flex; flex-wrap: wrap; gap: 16px; }
+        .radio-option { display: flex; align-items: center; gap: 8px; }
+        .checkbox-group { display: flex; flex-wrap: wrap; gap: 12px; }
+        .checkbox-option { display: flex; align-items: center; gap: 8px; }
+        .submit-btn {
+            background: #38a169;
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            display: block;
+            width: 100%;
+        }
+        .submit-btn:hover { background: #2f855a; }
+        .success-message {
+            background: #c6f6d5;
+            border: 1px solid #68d391;
+            color: #22543d;
+            padding: 12px 16px;
+            border-radius: 4px;
+            margin-top: 16px;
+            display: none;
+        }
+        .step-indicator {
+            background: #ebf8ff;
+            border-left: 4px solid #3182ce;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="test-banner">
+            <strong>TEST MODE:</strong> This is a synthetic job application for testing purposes only.
+            No real submission will occur.
+        </div>
+
+        <div class="header">
+            <h1>TechVenture Corp</h1>
+            <p>Senior Software Engineer Application</p>
+        </div>
+
+        <div class="step-indicator">
+            Step 2 of 4: Application Details
+        </div>
+
+        <div class="section">
+            <h3>Personal Information</h3>
+
+            <div class="multi-column">
+                <div class="field">
+                    <label class="required" for="fullName">Full Name</label>
+                    <input type="text" id="fullName" name="fullName" required>
+                </div>
+                <div class="field">
+                    <label class="required" for="email">Email</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+            </div>
+
+            <div class="multi-column">
+                <div class="field">
+                    <label class="required" for="phone">Phone</label>
+                    <input type="tel" id="phone" name="phone" required>
+                </div>
+                <div class="field">
+                    <label for="location">City, State</label>
+                    <input type="text" id="location" name="location">
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h3>Work History</h3>
+
+            <div class="field">
+                <label class="required" for="currentEmployer">Current Employer</label>
+                <input type="text" id="currentEmployer" name="currentEmployer" required>
+            </div>
+
+            <div class="multi-column">
+                <div class="field">
+                    <label class="required" for="currentTitle">Current Title</label>
+                    <input type="text" id="currentTitle" name="currentTitle" required>
+                </div>
+                <div class="field">
+                    <label for="experienceYears">Years of Experience</label>
+                    <input type="number" id="experienceYears" name="experienceYears" min="0" max="50">
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="linkedin">LinkedIn Profile URL</label>
+                <input type="url" id="linkedin" name="linkedin">
+            </div>
+
+            <div class="field">
+                <label for="github">GitHub Profile URL</label>
+                <input type="url" id="github" name="github">
+            </div>
+        </div>
+
+        <div class="section">
+            <h3>Career Questions</h3>
+
+            <div class="field">
+                <label for="q1">What interests you about TechVenture Corp?</label>
+                <textarea id="q1" name="q1" placeholder="Share why you're interested in our company..."></textarea>
+            </div>
+
+            <div class="field">
+                <label for="q2">What are your strongest technical skills?</label>
+                <textarea id="q2" name="q2" placeholder="List your key skills and expertise..."></textarea>
+            </div>
+
+            <div class="field">
+                <label for="q3">Expected compensation range</label>
+                <input type="text" id="expectedComp" name="expectedComp" placeholder="$140,000 - $180,000">
+            </div>
+        </div>
+
+        <div class="section">
+            <h3>Document Upload</h3>
+
+            <div class="file-upload" id="resumeUpload">
+                <input type="file" id="resume" name="resume" accept=".pdf,.doc,.docx" multiple>
+                <div>
+                    <p style="font-size: 18px; margin: 0 0 8px;">📄 Resume</p>
+                    <p style="font-size: 12px; color: #718096;">PDF, DOC, or DOCX (max 10MB)</p>
+                </div>
+            </div>
+
+            <div style="margin-top: 16px;">
+                <div class="file-upload">
+                    <input type="file" id="coverLetter" name="coverLetter" accept=".pdf,.doc,.docx">
+                    <div>
+                        <p style="font-size: 18px; margin: 0 0 8px;">📝 Cover Letter</p>
+                        <p style="font-size: 12px; color: #718096;">Optional - PDF, DOC, or DOCX</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="successMessage" class="success-message"></div>
+
+        <button type="button" id="submitBtn" class="submit-btn">
+            Review and Submit Application
+        </button>
+    </div>
+
+    <script>
+        document.getElementById('submitBtn').addEventListener('click', function() {
+            const status = document.getElementById('successMessage');
+            const requiredFields = ['fullName', 'email', 'phone', 'currentEmployer', 'currentTitle'];
+            let valid = true;
+
+            requiredFields.forEach(id => {
+                const el = document.getElementById(id);
+                if (el && !el.value.trim()) {
+                    el.style.borderColor = '#e53e3e';
+                    valid = false;
+                } else if (el) {
+                    el.style.borderColor = '#cbd5e0';
+                }
+            });
+
+            if (!valid) {
+                status.textContent = 'Please complete all required fields.';
+                status.style.display = 'block';
+                return;
+            }
+
+            // TEST MODE: Show success but don't submit
+            status.style.display = 'block';
+            status.textContent = 'Application draft saved! (TEST MODE - not submitted)';
+
+            setTimeout(() => {
+                alert('TEST MODE ACTIVE: This would normally submit the application, but no data was sent anywhere.');
+            }, 500);
+        });
+    </script>
+</body>
+</html>
