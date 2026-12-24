@@ -69,6 +69,7 @@ const JOB_TYPES = [
   { id: "send_job_alerts", label: "Job alert digest (daily/weekly in-app digest)" },
   { id: "refresh_saved_jobs", label: "Saved jobs status refresh (open/closed check)" },
   { id: "score_boost", label: "Recompute match scores for recent jobs" },
+  { id: "cleanup_expired", label: "Clean up expired jobs and old data (admin only)" },
 ];
 
 const CRON_PRESETS = [

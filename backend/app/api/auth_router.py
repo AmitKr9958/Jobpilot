@@ -420,3 +420,12 @@ def refresh_token():
         status_code=status.HTTP_501_NOT_IMPLEMENTED,
         detail="Refresh-token rotation is not configured. Please authenticate again.",
     )
+
+
+@router.get("/session")
+def get_session(current: dict = Depends(dependency.get_current_user)):
+    """Return the current authenticated user's session info."""
+    return {
+        "user": schemas.UserPublic.model_validate(current["user"]),
+        "expires": current.get("token_exp"),
+    }
