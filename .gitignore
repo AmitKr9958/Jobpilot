@@ -45,8 +45,21 @@ tmp/
 # Release artifacts
 releases/*.zip
 
-# Browser profiles
+# Browser profiles (test/debug only — never commit profile data)
+apps/extension/test-user-data*/
+apps/extension/test-user-data*/**
+apps/playwright-profile/
+apps/playwright-profile/**
 chrome-test-profile/
+
+# Generated build caches
+.turbo/
+.next/
+turbo-cache/
+
+# Dependency lockfiles at root (use per-package locks where committed)
+package-lock.json
+pnpm-lock.yaml
 
 # Operating system and IDE
 AppData/
