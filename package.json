@@ -1,20 +1,25 @@
 {
-  "name": "ai-jobpilot-pro",
-  "version": "4.0.0",
+  "name": "jobpilot-pro",
+  "version": "3.0.0",
   "private": true,
-  "description": "AI JobPilot Pro - Job Search & AutoApply Chrome Extension + Full-Stack SaaS Platform",
-  "license": "UNLICENSED",
-  "workspaces": [
-    "apps/*"
-  ],
+  "packageManager": "pnpm@9.0.0",
   "scripts": {
-    "dev:extension": "cd apps/extension && npm run dev",
-    "build:extension": "cd apps/extension && npm run build"
-  },
-  "engines": {
-    "node": ">=18.0.0"
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "db:push": "pnpm --filter @jobpilot/db db:push",
+    "db:seed": "pnpm --filter @jobpilot/db seed"
   },
   "devDependencies": {
-    "concurrently": "^8.2.2"
+    "turbo": "^2.11.17",
+    "typescript": "^5.9.3"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "dependencies": {
+    "@prisma/client": "5.14.0",
+    "lucide-react": "0.532.0",
+    "next-auth": "^4.24.15"
   }
 }

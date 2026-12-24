@@ -508,13 +508,87 @@ def job_score_boost(db: Session, user_id: int) -> int:
     return boosted
 
 
+def saved_search_run_job_search(db: Session, saved_search_id: int, user_id: int, threshold: Optional[float] = None) -> int:
+    """Execute a saved search against the local job database and score matches.
+
+    Finds NEW matching jobs (not already scored for this user) and creates
+    match scores for those above threshold. Returns count of jobs newly scored.
+
+    Jobs are marked as just-processed by setting their `updated_at` timestamp,
+    enabling the notification system to identify them as "fresh matches".
+    """
+    from datetime import datetime, timezone
+
+    from ..services.job import search as job_search
+    from ..services.match import build_candidate_dict, upsert_match
+
+    cutoff_score = (settings.MEDIUM_RELEVANCE_THRESHOLD * 100.0) if threshold is None else threshold
+
+    saved_search = (
+        db.query(models.SavedSearch)
+        .filter(
+            models.SavedSearch.id == saved_search_id,
+            models.SavedSearch.user_id == user_id,
+            models.SavedSearch.is_deleted != True,  # noqa: E712
+        )
+        .first()
+    )
+    if saved_search is None:
+        return 0
+
+    filters_json_str = saved_search.filters_json or "{}"
+    try:
+        filters_dict = json.loads(filters_json_str)
+    except json.JSONDecodeError:
+        filters_dict = {}
+
+    query = saved_search.query or ""
+
+    class LooseJobSearch:
+        def __init__(self, data: dict):
+            for key, val in data.items():
+                setattr(self, key, val)
+
+    payload = LooseJobSearch(filters_dict)
+
+    jobs = job_search(db, query, payload)
+
+    existing_score_job_ids = (
+        db.query(models.JobMatchScore.job_id)
+        .filter(models.JobMatchScore.user_id == user_id)
+        .all()
+    )
+    existing_score_job_ids = {jid for (jid,) in existing_score_job_ids}
+
+    candidate = build_candidate_dict(db, user_id)
+    newly_scored_jobs = []
+    now = datetime.now(timezone.utc)
+
+    for job in jobs:
+        if job.id in existing_score_job_ids or job.job_status != "active" or job.is_deleted:
+            continue
+
+        match_obj = upsert_match(db, job, candidate)
+        score_val = match_obj.match_score if match_obj else 0
+
+        if score_val >= cutoff_score:
+            job.updated_at = now
+            newly_scored_jobs.append(job)
+            db.add(job)
+
+    if newly_scored_jobs:
+        db.commit()
+
+    return len(newly_scored_jobs)
+
+
 def job_alert_digest(db: Session, user_id: int, threshold: Optional[float] = None) -> int:
     """Create at most one in-app digest per user per calendar day.
 
-    Counts active jobs scored at or above ``threshold`` (0-100). Returns 1 when a
-    notification was created, 0 when there was nothing to report or a digest was
-    already sent today. Idempotent by construction so a retried scheduler run
-    cannot spam the user.
+    Executes enabled saved searches, scores matching jobs, and counts active jobs
+    scored at or above ``threshold`` (0-100). Returns 1 when a notification was
+    created, 0 when there was nothing to report or a digest was already sent today.
+    Idempotent by construction so a retried scheduler run cannot spam the user.
     """
     from datetime import date, datetime, timedelta, timezone
 
@@ -529,6 +603,19 @@ def job_alert_digest(db: Session, user_id: int, threshold: Optional[float] = Non
     ).first()
     if already is not None:
         return 0
+
+    enabled_saved_searches = (
+        db.query(models.SavedSearch)
+        .filter(
+            models.SavedSearch.user_id == user_id,
+            models.SavedSearch.is_alert_enabled == True,  # noqa: E712
+            models.SavedSearch.is_deleted != True,  # noqa: E712
+        )
+        .all()
+    )
+
+    for ss in enabled_saved_searches:
+        saved_search_run_job_search(db, ss.id, user_id)
 
     rows = db.query(models.JobMatchScore).join(
         models.Job, models.Job.id == models.JobMatchScore.job_id

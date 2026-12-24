@@ -119,7 +119,7 @@ Return ONLY the answer, no intro/outro.`;
   const result = await generateWithRouter(
     "screening_answer",
     prompt,
-    undefined,
+    "",
     { temperature: 0.3, maxTokens: 400 }
   );
   return {

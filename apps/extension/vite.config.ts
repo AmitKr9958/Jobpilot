@@ -2,18 +2,15 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 import { fileURLToPath } from "url";
+import tailwindcss from "tailwindcss";
 import autoprefixer from "autoprefixer";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const tailwindcss = (await import("tailwindcss")).default;
 
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
-    react({
-      // Enable Fast Refresh for React components
-      fastRefresh: true,
-    }),
+    react(),
   ],
   build: {
     target: "es2021",
@@ -37,7 +34,7 @@ export default defineConfig({
   css: {
     postcss: {
       plugins: [
-        (async () => (await import("tailwindcss")).default("./tailwind.config.cjs"))(),
+        tailwindcss("./tailwind.config.cjs"),
         autoprefixer,
       ],
     },

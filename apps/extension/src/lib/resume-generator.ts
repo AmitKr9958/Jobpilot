@@ -225,7 +225,7 @@ Write in first person, professional tone, highlighting relevant experience and s
   const result = await generateWithRouter(
     "resume_optimization",
     prompt,
-    undefined,
+    "",
     { temperature: 0.3, maxTokens: 300 }
   );
   return result.content.trim();
@@ -264,7 +264,7 @@ Return ONLY the bullets, one per line, no intro/outro.`;
     const result = await generateWithRouter(
     "resume_optimization",
     prompt,
-    undefined,
+    "",
     { temperature: 0.3, maxTokens: 500 }
   );
     const bullets = result.content
@@ -331,7 +331,7 @@ No placeholders like [Company Name]. Use actual values.`;
   const result = await generateWithRouter(
     "cover_letter",
     prompt,
-    undefined,
+    "",
     { temperature: 0.4, maxTokens: tone === "concise" ? 400 : 800 }
   );
   const content = result.content.trim();

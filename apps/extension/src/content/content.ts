@@ -14,7 +14,7 @@ import { detectPageContext, watchSPA } from "../lib/page-detector";
 import { matchedAdapters } from "../lib/ats-adapters";
 import { detectFormSteps, getNextAutofillAction } from "../lib/step-detector";
 import { parseResume } from "../lib/resume-parser";
-import { isCareerPage, detectCareerPageAndJobs, extractJobListings, runCareerPageWorkflow } from "../lib/career-page-navigator";
+import { isCareerPage, detectCareerPageAndJobs, extractJobListings, runCareerPageWorkflow, showConfirmationDialog } from "../lib/career-page-navigator";
 
 // Register content script entry point with Chrome
 console.log("[JobPilot Pro] Content script loaded");
@@ -330,11 +330,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
 
   if (message.type === "JOBPILOT_RUN_WORKFLOW") {
+    console.log("[JobPilot Pro] Content: Received JOBPILOT_RUN_WORKFLOW message");
     runCareerPageWorkflow(message.config)
       .then((result: any) => {
+        console.log("[JobPilot Pro] Content: runCareerPageWorkflow completed:", result);
         sendResponse({ type: "WORKFLOW_COMPLETE", success: true, data: result });
       })
       .catch((error: any) => {
+        console.error("[JobPilot Pro] Content: runCareerPageWorkflow error:", error);
         sendResponse({ type: "ERROR", error: error.message, success: false });
       });
     return true;
@@ -344,7 +347,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 });
 
 // ── Secure Frontend <-> Extension Bridge (exact origin allowlisting) ─────────
-const DEFAULT_BRIDGE_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"];
+const DEFAULT_BRIDGE_ORIGINS = [
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "http://127.0.0.1:8765",
+  "http://localhost:8765",
+];
 
 async function isBridgeOriginAllowed(origin: string): Promise<boolean> {
   if (!origin) return false;
@@ -365,10 +373,14 @@ window.addEventListener("message", async (event: MessageEvent) => {
   if (!data || typeof data !== "object" || data.channel !== "JOBPILOT_EXTENSION_BRIDGE") return;
   if (data.direction !== "page_to_extension" || typeof data.requestId !== "string") return;
   const allowed = await isBridgeOriginAllowed(event.origin);
-  if (!allowed) return;
+  if (!allowed) {
+    console.log("[JobPilot Pro] Bridge: origin not allowed:", event.origin);
+    return;
+  }
 
   const action = String(data.action || "");
-  if (!["PING", "AI_STATUS", "AI_CHAT"].includes(action)) {
+  console.log("[JobPilot Pro] Bridge: received action:", action, "requestId:", data.requestId, "origin:", event.origin);
+  if (!["PING", "AI_STATUS", "AI_CHAT", "RUN_WORKFLOW"].includes(action)) {
     window.postMessage(
       {
         channel: "JOBPILOT_EXTENSION_BRIDGE",
@@ -414,6 +426,24 @@ window.addEventListener("message", async (event: MessageEvent) => {
 });
 
 // Expose helpers for popup/side panel
+// These are also exposed on window so they can be called from page context
+// (e.g., for functional verification), since chrome.runtime is not available
+// in the page context when using browser.newContext() for MV3 extensions.
+(window as any).processJobDetection = processJobDetection;
+(window as any).detectJobPosting = detectJobPosting;
+(window as any).extractJobMetadata = extractJobMetadata;
+(window as any).detectFormFields = detectFormFields;
+(window as any).applyFieldMappings = applyFieldMappings;
+(window as any).scanFields = scanFields;
+(window as any).applyUniversalMappings = applyUniversalMappings;
+(window as any).detectPageContext = detectPageContext;
+(window as any).isCareerPage = isCareerPage;
+(window as any).detectCareerPageAndJobs = detectCareerPageAndJobs;
+(window as any).extractJobListings = extractJobListings;
+(window as any).runCareerPageWorkflow = runCareerPageWorkflow;
+(window as any).showConfirmationDialog = showConfirmationDialog;
+
+
 export {
   processJobDetection,
   detectJobPosting,
@@ -427,4 +457,5 @@ export {
   detectCareerPageAndJobs,
   extractJobListings,
   runCareerPageWorkflow,
+  showConfirmationDialog,
 };

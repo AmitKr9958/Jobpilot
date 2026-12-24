@@ -76,7 +76,7 @@ for (let i = 0; i < names.length; i++) {
         output: {
           entryFileNames: `${name}.js`,
           // No shared chunks: force every dependency into the single entry file.
-          inlineDynamicImports: true,
+          codeSplitting: false,
           chunkFileNames: `${name}-[hash].js`,
           assetFileNames: "[name][extname]",
         },

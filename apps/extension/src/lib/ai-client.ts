@@ -81,8 +81,8 @@ export async function generateAIAnswer(
 ): Promise<AIAnswer> {
   const {
     question,
-    profile,
-    context,
+    profile: candidateProfile,
+    context: aiContext,
     provider = "ollama",
     model,
     temperature = 0.3,
@@ -93,7 +93,11 @@ export async function generateAIAnswer(
   const selectedModel = model || config.model;
 
   // Build the prompt based on context
-  const prompt = buildPrompt(cleanQuestion, profile, context);
+  const prompt = buildPrompt(
+    cleanQuestion,
+    candidateProfile || {},
+    aiContext || ""
+  );
 
   // Check for session token early to determine direct Ollama vs backend flow
   let sessionToken: string | null = null;
@@ -139,7 +143,7 @@ export async function generateAIAnswer(
     const requestBody: any = {
       model: selectedModel,
       messages: [
-        { role: "system", content: getSystemPrompt(context || "") },
+        { role: "system", content: getSystemPrompt(aiContext || "") },
         { role: "user", content: prompt },
       ],
       stream: false,

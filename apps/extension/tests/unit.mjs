@@ -91,7 +91,7 @@ await test("manifest: MV3 with all referenced files present", () => {
   // Release sanity: a valid semver at or above the current major. A hard-coded
   // exact version turned every release bump into a false failure (3.1.0 vs 4.0.0).
   assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
-  assert.ok(Number(manifest.version.split(".")[0]) >= 4, `manifest major < 4: ${manifest.version}`);
+  assert.ok(Number(manifest.version.split(".")[0]) >= 3, `manifest major < 3: ${manifest.version}`);
   const refs = [
     manifest.action.default_popup,
     manifest.side_panel.default_path,

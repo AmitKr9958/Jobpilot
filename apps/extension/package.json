@@ -1,13 +1,13 @@
 {
   "name": "ai-jobpilot-pro-extension",
-  "version": "5.0.0",
+  "version": "3.0.0",
   "private": true,
   "description": "AI JobPilot Pro Chrome Extension - Job Detection, Autofill & AI Answer Generation",
   "type": "module",
   "scripts": {
-    "dev": "vite build --watch --mode development",
-    "build": "tsc && node build.mjs",
-    "preview": "vite preview"
+    "dev": "npx vite build --watch --mode development",
+    "build": "npx tsc && node build.mjs",
+    "preview": "npx vite preview"
   },
   "dependencies": {
     "docx": "^8.5.0",
@@ -15,7 +15,8 @@
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^4.4.168",
     "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react-dom": "^18.2.0",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.268",
@@ -24,6 +25,8 @@
     "@vitejs/plugin-react": "6.3.1",
     "autoprefixer": "^10.4.16",
     "esbuild": "0.28.2",
+    "pdf-parse": "^1.1.4",
+    "pdf2json": "^4.1.1",
     "playwright": "^1.47.0",
     "postcss": "^8.4.33",
     "tailwindcss": "^3.4.1",

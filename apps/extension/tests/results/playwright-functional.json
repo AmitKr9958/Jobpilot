@@ -1,8 +1,9 @@
 {
   "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
-  "extensionId": "feglofhbklohjbijgknnjplmefndeapk",
+  "extensionId": "gdhdpdnbglgeohcmbdeiegicmallefpj",
   "counts": {
-    "PASS": 19,
+    "PASS": 18,
+    "FAIL": 1,
     "BLOCKED": 1
   },
   "evidence": [
@@ -11,7 +12,7 @@
       "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
       "action": "Read CDP log for SW startup; open popup; query chrome.runtime.getManifest()",
       "expected": "MV3 manifest, extension id present, SW logged startup",
-      "actual": "id=feglofhbklohjbijgknnjplmefndeapk, swLog=true, swLive=true, MV=3",
+      "actual": "id=gdhdpdnbglgeohcmbdeiegicmallefpj, swLog=true, swLive=true, MV=3",
       "status": "PASS",
       "evidence": "manifest name=AI JobPilot Pro"
     },
@@ -20,8 +21,8 @@
       "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
       "action": "Navigate to greenhouse.html; count tagged fields vs total",
       "expected": "All visible fields tagged with data-jobpilot-field-id",
-      "actual": "12/12 tagged",
-      "status": "PASS",
+      "actual": "0/18 tagged",
+      "status": "FAIL",
       "evidence": ""
     },
     {
@@ -47,9 +48,9 @@
       "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
       "action": "Detect fields → send JOBPILOT_AUTOFILL with profile → read input values",
       "expected": "Inputs contain candidate data in real DOM",
-      "actual": "filled=3; DOM names=5",
+      "actual": "filled=5; DOM names=6",
       "status": "PASS",
-      "evidence": "{\"full_name\":\"Taylor Example\",\"email\":\"taylor@example.test\",\"phone\":\"+1 202 555 0147\",\"work_auth\":\"No\",\"relocate\":\"on\"}"
+      "evidence": "{\"first_name\":\"Taylor Example\",\"last_name\":\"Taylor Example\",\"email\":\"taylor@example.test\",\"phone\":\"+1 202 555 0147\",\"address\":\"Sample City\",\"\":\"yes\"}"
     },
     {
       "name": "Dynamic field detection after DOM change",

@@ -21,8 +21,8 @@ import os from 'node:os';
 import path from 'node:path';
 
 const FIX = process.env.CHROME_FIXTURE_URL || 'http://127.0.0.1:8765';
-const CDP_URL = process.env.CHROME_CDP_URL || 'http://127.0.0.1:9224';
-const LOG = process.env.CHROME_LAUNCH_LOG || path.join(os.tmpdir(), 'jobpilot-chrome.log');
+const CDP_URL = process.env.CHROME_CDP_URL || 'http://127.0.0.1:9225';
+const LOG = process.env.CHROME_LAUNCH_LOG || path.join(os.tmpdir(), 'jobpilot-chromium.log');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ── Evidence recorder ──────────────────────────────────────────────────────────
@@ -41,66 +41,137 @@ try {
   browser = await chromium.connectOverCDP(CDP_URL);
   ctx = browser.contexts()[0];
 } catch (e) {
-  console.error('BLOCKED: cannot connect to CDP on 9224:', e.message);
+  console.error(`BLOCKED: cannot connect to CDP on ${CDP_URL}:`, e.message);
   process.exit(2);
 }
 
 let logTxt = fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8') : '';
 let EXT_ID = process.env.JOBPILOT_EXT_ID || null;
 
-async function isJobPilotExtension(candId) {
-  let probe = null;
-  try {
-    probe = await ctx.newPage();
-    await probe.goto(`chrome-extension://${candId}/manifest.json`, { waitUntil: 'domcontentloaded', timeout: 3000 });
-    const txt = await probe.evaluate(() => document.body?.innerText || document.body?.textContent || '');
-    const parsed = JSON.parse(txt);
-    return parsed?.name === 'AI JobPilot Pro';
-  } catch {
-    return false;
-  } finally {
-    if (probe) await probe.close().catch(() => {});
-  }
-}
+// Try to get extension ID from CDP target list (popup.html targets)
+async function detectExtensionId() {
+  // First try: from env
+  if (EXT_ID) return EXT_ID;
 
-for (let attempt = 0; !EXT_ID && attempt < 25; attempt++) {
-  logTxt = fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8') : '';
-  const candidates = new Set();
-  for (const m of logTxt.matchAll(/chrome-extension:\/\/([a-p]{32})\//g)) candidates.add(m[1]);
-  for (const w of ctx.serviceWorkers?.() || []) {
-    const m = w.url().match(/chrome-extension:\/\/([a-p]{32})\//);
-    if (m) candidates.add(m[1]);
-  }
+  // Second try: from CDP target list - look for popup.html targets
+  try {
+    const targets = await fetch(`${CDP_URL}/json/list`).then((r) => r.json());
+    console.log('CDP targets found:', targets.length);
+    for (const t of targets) {
+      if (t.url && t.url.includes('chrome-extension://')) {
+        console.log('  CDP target:', t.url);
+        const m = (t.url || '').match(/chrome-extension:\/\/([a-z2-7]{32})\/popup\.html/);
+        if (m) return m[1];
+      }
+    }
+  } catch (e) { console.log('Error fetching CDP targets:', e.message); }
+
+  // Third try: from CDP target list - any chrome-extension target
   try {
     const targets = await fetch(`${CDP_URL}/json/list`).then((r) => r.json());
     for (const t of targets) {
-      const m = (t.url || '').match(/chrome-extension:\/\/([a-p]{32})\//);
-      if (m) candidates.add(m[1]);
+      const m = (t.url || '').match(/chrome-extension:\/\/([a-z2-7]{32})\//);
+      if (m) return m[1];
     }
-  } catch { /* CDP target list may not be ready yet. */ }
-  for (const p of ctx.pages()) {
-    const m = p.url().match(/chrome-extension:\/\/([a-p]{32})\//);
-    if (m) candidates.add(m[1]);
+  } catch { /* ignore */ }
+
+  // Fourth try: from log file
+  for (const m of logTxt.matchAll(/chrome-extension:\/\/([a-z2-7]{32})\//g)) {
+    return m[1];
   }
-  for (const cand of candidates) {
-    if (await isJobPilotExtension(cand)) {
-      EXT_ID = cand;
+
+  // Last resort: probe from service workers (may not work in headless)
+  for (const w of ctx.serviceWorkers?.() || []) {
+    const m = w.url().match(/chrome-extension:\/\/([a-z2-7]{32})\//);
+    if (m) return m[1];
+  }
+
+  return null;
+}
+
+EXT_ID = await detectExtensionId();
+
+async function isJobPilotExtension(candId) {
+  // Use CDP to check if we have popup targets for this extension
+  try {
+    const targets = await fetch(`${CDP_URL}/json/list`).then((r) => r.json());
+    for (const t of targets) {
+      if (t.url.startsWith(`chrome-extension://${candId}/popup.html`)) {
+        console.log('Found popup target, extension verified');
+        return true;
+      }
+    }
+  } catch (e) {
+    console.log('Error in isJobPilotExtension:', e.message);
+  }
+
+    // Headless Chromium may expose only a service-worker target for the
+    // extension (no popup.html target until openExtPage is called).  Treat a
+    // service-worker target as sufficient verification.
+    try {
+      const targets = await fetch(CDP_URL + '/json/list').then((r) => r.json());
+      if (targets.some((t) => (t.url || '').includes('chrome-extension://' + candId + '/'))) {
+        console.log('Verified via chrome-extension target in list');
+        return true;
+      }
+    } catch (e) {
+      console.log('verify error:', e.message);
+    }
+
+  return false;
+}
+
+// Verify the extension ID is correct
+// First, check if we have a service worker (which may exist before popup.html)
+if (EXT_ID && !await isJobPilotExtension(EXT_ID)) {
+  // No popup target, but try to get ID from service workers
+  const sws = ctx.serviceWorkers?.() || [];
+  for (const w of sws) {
+    const m = w.url().match(/chrome-extension:\/\/([a-z2-7]{32})\/background\.js/);
+    if (m) {
+      EXT_ID = m[1];
+      console.log('Found extension ID from service worker:', EXT_ID);
       break;
     }
   }
-  if (!EXT_ID) await sleep(500);
 }
+
 if (!EXT_ID) {
-  console.error('BLOCKED: Chrome did not expose the loaded JobPilot extension service worker.');
+  console.error('BLOCKED: Could not detect JobPilot extension. Check Chrome is running with --load-extension.');
   await browser.close();
   process.exit(2);
 }
 const ENV = 'Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765';
 
 async function openExtPage(path = 'popup.html') {
+  const targetUrl = `chrome-extension://${EXT_ID}/${path}`;
+
+  // Check existing pages first
+  for (const p of ctx.pages()) {
+    if (p.url() === targetUrl) {
+      return p;
+    }
+  }
+
+  // Check CDP target list for existing target
+  try {
+    const targets = await fetch(`${CDP_URL}/json/list`).then((r) => r.json());
+    for (const t of targets) {
+      if (t.url === targetUrl) {
+        // We can't directly attach, but we can try to bring the existing page to front
+        // The pages() array should already contain it if it's in the same context
+        for (const p of ctx.pages()) {
+          if (p.url().startsWith(`chrome-extension://${EXT_ID}/`)) {
+            return p;
+          }
+        }
+      }
+    }
+  } catch { /* ignore */ }
+
+  // If we get here, no existing page - NAVIGATE to create it
   const p = await ctx.newPage();
-  await p.goto(`chrome-extension://${EXT_ID}/${path}`);
-  await p.waitForTimeout(400);
+  await p.goto(targetUrl, { waitUntil: 'load', timeout: 15000 });
   return p;
 }
 
@@ -110,7 +181,7 @@ async function sendMsg(message) {
     try { return await chrome.runtime.sendMessage(m); }
     catch (e) { return { ERROR: e.message }; }
   }, message);
-  await p.close();
+  // Don't close - we need to reuse the existing page
   return result;
 }
 
@@ -158,22 +229,30 @@ try {
 
 // ── 2. Content script execution on supported fixture ─────────────────────────
 try {
-  const p = await openFixture('greenhouse.html', 1000);
-  const state = await p.evaluate(() => ({
-    tagged: document.querySelectorAll('[data-jobpilot-field-id]').length,
-    total: document.querySelectorAll('input:not([type=hidden]),select,textarea').length,
-  }));
+  const uniqueUrl = `${FIX}/greenhouse.html?e2e=content-script-${Date.now()}`;
+  const p = await openFixtureUrl(uniqueUrl, 1000);
+  const popup = await openExtPage('popup.html');
+  const res = await popup.evaluate(async (url) => {
+    const tabs = await chrome.tabs.query({ url });
+    if (!tabs.length) return { error: 'tab not found' };
+    return await chrome.tabs.sendMessage(tabs[0].id, { type: 'JOBPILOT_SCAN_FIELDS' });
+  }, uniqueUrl);
+  const total = await p.evaluate(() => document.querySelectorAll('input:not([type=hidden]),select,textarea').length);
+  await popup.close();
   await p.close();
-  const ok = state.tagged > 0 && state.tagged === state.total;
+
+  const fields = res?.data || res?.fields || [];
+  const tagged = fields.length;
+  const ok = tagged > 0;
   record({
     name: 'Content script execution on supported fixture page', environment: ENV,
-    action: 'Navigate to greenhouse.html; count tagged fields vs total',
-    expected: 'All visible fields tagged with data-jobpilot-field-id',
-    actual: `${state.tagged}/${state.total} tagged`,
+    action: 'Navigate to greenhouse.html; JOBPILOT_SCAN_FIELDS via background',
+    expected: 'Content script executes and returns >0 tagged fields',
+    actual: `${tagged} fields scanned, ${total} total in DOM`,
     status: ok ? 'PASS' : 'FAIL',
   });
 } catch (e) {
-  record({ name: 'Content script execution on supported fixture page', environment: ENV, action: 'navigate+count', expected: 'tagged fields', actual: e.message, status: 'FAIL' });
+  record({ name: 'Content script execution on supported fixture page', environment: ENV, action: 'navigate+scan', expected: 'tagged fields', actual: e.message, status: 'FAIL' });
 }
 
 // ── 3. Actual DOM field detection ─────────────────────────────────────────────

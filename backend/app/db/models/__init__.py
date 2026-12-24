@@ -38,6 +38,7 @@ from .user_profiles import UserProfile
 from .users import User
 from .work_experience import WorkExperience
 from .ai_usage_logs import AIUsageLog
+from .ai_provider_configs import AIProviderConfig, AIRoutingRule
 
 __all__ = [
     "AuditLog", "Application", "ApplicationDocument", "ApplicationEvent",
@@ -50,8 +51,6 @@ __all__ = [
     "Subscription", "UserIntegration", "UserProfile", "User",
     "WorkExperience", "AIUsageLog", "AIProviderConfig", "AIRoutingRule",
 ]
-
-from .ai_provider_configs import AIProviderConfig, AIRoutingRule
 
 
 

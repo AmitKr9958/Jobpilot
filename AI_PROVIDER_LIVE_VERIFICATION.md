@@ -1,6 +1,6 @@
 # AI Provider Live Verification — AI JobPilot Pro
 
-**Generated:** 2026-11-28 (IST) · **Host:** Windows 10 · **Node:** v26.13.1 · **Python:** 3.14.9 (venv: backend/.venv)
+**Generated:** 2026-12-24 · **Git SHA:** 21e351f · **Host:** Windows 10
 **Method:** direct HTTP calls to each provider's configured base URL; no credentials emitted anywhere in this file.
 
 ## Summary table

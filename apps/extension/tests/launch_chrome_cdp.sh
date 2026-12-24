@@ -24,7 +24,6 @@ mkdir -p "$PROFILE"
   --remote-debugging-port=9224 --remote-allow-origins=* \
   --user-data-dir="$PROFILE" \
   --load-extension="$EXT_DIR" \
-  --disable-extensions-except="$EXT_DIR" \
   --no-first-run --no-default-browser-check --enable-logging=stderr --v=0 \
   "$FIXTURE_URL" >"$LOG" 2>&1 &
 echo $! >/tmp/jobpilot-chrome.pid

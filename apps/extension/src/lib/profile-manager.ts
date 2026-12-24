@@ -189,7 +189,8 @@ export const DEFAULT_PROFILE: CandidateProfile = {
 export async function getProfile(): Promise<CandidateProfile> {
   const profile = await getStorage(PROFILE_KEY, null);
   if (!profile) return DEFAULT_PROFILE;
-  return { ...DEFAULT_PROFILE, ...profile };
+  const nonNullProfile: Record<string, unknown> = profile as Record<string, unknown>;
+  return { ...DEFAULT_PROFILE, ...nonNullProfile };
 }
 
 /** Save the candidate profile */

@@ -286,8 +286,10 @@ async function attempt(target: Target, task: Task, system: string, user: string,
   }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), config.timeoutMs);
+  console.log("[JobPilot Pro] AI Router: Starting fetch to", url);
   try {
     const response = await fetch(url, { ...init, signal: controller.signal });
+    console.log("[JobPilot Pro] AI Router: Fetch completed, status:", response.status);
     const text = await response.text();
     if (!response.ok) {
       const kind: ErrorKind = target.providerId === "ollama" && (response.status === 401 || response.status === 403)
@@ -327,6 +329,7 @@ async function attempt(target: Target, task: Task, system: string, user: string,
       fallbackUsed: false,
     };
   } catch (error: any) {
+    console.log("[JobPilot Pro] AI Router: Fetch error:", error.message, error.name);
     const kind: ErrorKind = error.kind || classifyAIError(error.status ?? null, "", error);
     await recordUsage({
       ts: new Date().toISOString(), task, provider: target.providerId, model: target.model,

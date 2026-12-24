@@ -284,6 +284,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       handleBridgeAIChat(message, sendResponse);
       return true;
 
+    case "JOBPILOT_BRIDGE_RUN_WORKFLOW":
+      handleBridgeRunWorkflow(message, sendResponse);
+      return true;
+
         // ── Resume Intelligence ────────────────────────────────────────────────
         case "RESUME_PARSE":
           handleResumeParse(message, sendResponse);
@@ -813,18 +817,20 @@ async function handleAIDiscoverModels(message: any, sendResponse: (response: any
         const backendUrl = String(gateway?.ai_backend_url || gateway?.backendUrl || "http://localhost:8000").replace(/\/+$/, "");
         assertSafeBackendUrl(backendUrl);
         const sessionToken = await getCredential("backend_session");
-      if (!sessionToken) throw new Error("Connect your backend session in AI Settings before discovering Ollama models.");
-      const response = await fetch(`${backendUrl}/api/v1/ai/models`, {
-        headers: { "Authorization": `Bearer ${sessionToken}`, "Accept": "application/json" },
-      });
-      if (!response.ok) throw new Error(response.status === 401 ? "Backend session is invalid or expired. Sign in again in AI Settings." : `Backend model discovery failed (HTTP ${response.status}).`);
-      const body = await response.json();
-      result = { models: Array.isArray(body.models) ? body.models : [], status: "connected", message: "Models loaded through the authenticated backend gateway." };
-    } else {
-      if (pc.baseUrl) assertSafeBackendUrl(String(pc.baseUrl));
-      const apiKey = await getCredential(providerId);
-      result = await discoverModels(descriptor, { baseUrl: pc.baseUrl, apiKey });
-    }
+        if (!sessionToken) throw new Error("Connect your backend session in AI Settings before discovering Ollama models.");
+        const response = await fetch(`${backendUrl}/api/v1/ai/models`, {
+          headers: { "Authorization": `Bearer ${sessionToken}`, "Accept": "application/json" },
+        });
+        if (!response.ok) throw new Error(response.status === 401 ? "Backend session is invalid or expired. Sign in again in AI Settings." : `Backend model discovery failed (HTTP ${response.status}).`);
+        const body = await response.json();
+        result = { models: Array.isArray(body.models) ? body.models : [], status: "connected", message: "Models loaded through the authenticated backend gateway." };
+      } else {
+        const providerConfig = pc as Record<string, unknown> | undefined;
+        const baseUrl = (providerConfig?.baseUrl as string) || undefined;
+        if (baseUrl) assertSafeBackendUrl(baseUrl);
+        const apiKey = await getCredential(providerId);
+        result = await discoverModels(descriptor, { baseUrl, apiKey: apiKey || undefined });
+      }
     if (message.config) {
       const patch = { ...config };
       patch.providers[providerId] = {
@@ -1081,6 +1087,30 @@ async function handleBridgeAIStatus(sendResponse: (response: any) => void) {
     });
   } catch (err: any) {
     sendResponse({ success: false, error: err?.message || "Bridge status check failed" });
+  }
+}
+
+async function handleBridgeRunWorkflow(message: any, sendResponse: (response: any) => void) {
+  try {
+    console.log("[JobPilot Pro] Background: handleBridgeRunWorkflow called");
+    // Forward the request to the content script to run the workflow
+    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+    console.log("[JobPilot Pro] Background: Active tabs:", tabs);
+    if (tabs[0]?.id) {
+      console.log("[JobPilot Pro] Background: Sending JOBPILOT_RUN_WORKFLOW to tab:", tabs[0].id);
+      const response = await chrome.tabs.sendMessage(tabs[0].id, {
+        type: "JOBPILOT_RUN_WORKFLOW",
+        config: message.payload || {},
+      });
+      console.log("[JobPilot Pro] Background: Content script response:", response);
+      sendResponse({ success: true, data: response });
+    } else {
+      console.log("[JobPilot Pro] Background: No active tab found");
+      sendResponse({ success: false, error: "No active tab found" });
+    }
+  } catch (err: any) {
+    console.error("[JobPilot Pro] Background: handleBridgeRunWorkflow error:", err);
+    sendResponse({ success: false, error: err?.message || "Failed to run workflow" });
   }
 }
 

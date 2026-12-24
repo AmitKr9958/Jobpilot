@@ -201,22 +201,53 @@ Only include fields where you have moderate-to-high confidence (>= 0.5).
 Be conservative - only suggest values you are fairly certain about.`
 
     // Use the screening_question task for field mapping suggestions
-    const result = await generateWithRouter(
+    console.log("[JobPilot Pro] generateFieldMappings: Calling generateWithRouter with config:", JSON.stringify(config).substring(0, 200));
+
+    // Add timeout wrapper to prevent indefinite hanging
+    const aiTimeoutMs = config.timeoutMs || 150000;
+    console.log("[JobPilot Pro] generateFieldMappings: Creating aiPromise");
+    const aiPromise = generateWithRouter(
       "screening_question",
       "You are a career assistant helping candidates fill application forms accurately.",
       prompt,
       config
     );
+    console.log("[JobPilot Pro] generateFieldMappings: aiPromise created, creating timeoutPromise");
+    const timeoutPromise = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("AI generation timed out")), aiTimeoutMs)
+    );
+    console.log("[JobPilot Pro] generateFieldMappings: timeoutPromise created, racing promises");
 
-    if (!result.success || !result.content) {
-      console.warn("[JobPilot Pro] AI field mapping generation failed");
+    let result: any;
+    try {
+      result = await Promise.race([aiPromise, timeoutPromise]);
+      console.log("[JobPilot Pro] generateFieldMappings: Promise race completed");
+    } catch (timeoutError) {
+      console.warn("[JobPilot Pro] AI generation timed out or failed:", timeoutError);
+      // Return empty suggestions so the confirmation dialog still appears with "No field mappings could be generated automatically" message
       return [];
     }
 
-    // Try to parse the JSON response
+    console.log("[JobPilot Pro] generateFieldMappings: AI router result:", result);
+    if (!result.success || !result.content) {
+      console.warn("[JobPilot Pro] AI field mapping generation failed:", result);
+      return [];
+    }
+
+    // Try to parse the JSON response - handle markdown code fences
     let suggestions: any[];
     try {
-      suggestions = JSON.parse(result.content);
+      // Strip markdown code fences if present (```json ... ``` or ``` ... ```)
+      let content = result.content.trim();
+      if (content.startsWith("```")) {
+        // Extract content between first ``` and last ```
+        const firstNewline = content.indexOf("\n");
+        const lastBackticks = content.lastIndexOf("```");
+        if (firstNewline !== -1 && lastBackticks !== -1 && lastBackticks > firstNewline) {
+          content = content.substring(firstNewline + 1, lastBackticks).trim();
+        }
+      }
+      suggestions = JSON.parse(content);
     } catch {
       // Fallback: extract field names from the content
       console.warn("[JobPilot Pro] Failed to parse AI response, using fallback");
@@ -363,6 +394,7 @@ function showConfirmationDialog(
     buttonSection.style.gap = "1rem";
 
     const confirmBtn = document.createElement("button");
+    confirmBtn.id = "jobpilot-confirm-btn";
     confirmBtn.textContent = "Apply Mappings";
     confirmBtn.style.cssText = `
       padding: 0.5rem 1rem;
@@ -379,6 +411,7 @@ function showConfirmationDialog(
     };
 
     const cancelBtn = document.createElement("button");
+    cancelBtn.id = "jobpilot-cancel-btn";
     cancelBtn.textContent = "Cancel";
     cancelBtn.style.cssText = `
       padding: 0.5rem 1rem;
@@ -489,22 +522,34 @@ async function runCareerPageWorkflow(config: AIConfig): Promise<{
   confirmed?: boolean;
   message?: string;
 }> {
+  console.log("[JobPilot Pro] runCareerPageWorkflow: Starting workflow");
+
   // Step 1: Detect career page
+  console.log("[JobPilot Pro] runCareerPageWorkflow: Step 1 - Detecting career page");
   const careerResult = await detectCareerPageAndJobs();
+  console.log("[JobPilot Pro] runCareerPageWorkflow: Career detection result:", careerResult);
   if (!careerResult || careerResult.jobs.length === 0) {
+    console.log("[JobPilot Pro] runCareerPageWorkflow: No jobs found, returning early");
     return { success: false, jobs: [], suggestions: [], message: "No jobs found on this career page" };
   }
 
   // Step 2: Get user profile
+  console.log("[JobPilot Pro] runCareerPageWorkflow: Step 2 - Getting user profile");
   const profile = await getProfileForAutofill();
+  console.log("[JobPilot Pro] runCareerPageWorkflow: Profile:", profile);
 
   // Step 3: Generate field mappings for first job
+  console.log("[JobPilot Pro] runCareerPageWorkflow: Step 3 - Generating field mappings");
   const job = careerResult.jobs[0];
+  console.log("[JobPilot Pro] runCareerPageWorkflow: Job:", job);
   const suggestions = await generateFieldMappings(job, profile, config);
+  console.log("[JobPilot Pro] runCareerPageWorkflow: Suggestions:", suggestions);
 
   // Step 4: SECURITY - Show confirmation dialog for human review
   // The dialog returns true when user clicks "Confirm & Fill"
+  console.log("[JobPilot Pro] runCareerPageWorkflow: Step 4 - Showing confirmation dialog");
   const confirmed = await showConfirmationDialog(job, suggestions);
+  console.log("[JobPilot Pro] runCareerPageWorkflow: User confirmed:", confirmed);
 
   if (!confirmed) {
     return {
@@ -519,6 +564,7 @@ async function runCareerPageWorkflow(config: AIConfig): Promise<{
 
   // Step 5: Apply mappings after human confirmation
   try {
+    console.log("[JobPilot Pro] runCareerPageWorkflow: Step 5 - Applying mappings");
     await applyMappingsToForm(suggestions);
     return {
       success: true,
@@ -529,6 +575,7 @@ async function runCareerPageWorkflow(config: AIConfig): Promise<{
       message: "Field mappings applied after user confirmation",
     };
   } catch (error) {
+    console.error("[JobPilot Pro] runCareerPageWorkflow: Error applying mappings:", error);
     return {
       success: false,
       jobs: careerResult.jobs,

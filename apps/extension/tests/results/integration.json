@@ -3,182 +3,27 @@
     {
       "name": "Extension service worker started",
       "passed": true,
-      "detail": "id=feglofhbklohjbijgknnjplmefndeapk"
+      "detail": "id=admccjkmockfdflocgggjfgdacdodkdf"
     },
     {
       "name": "Popup page loads and renders React",
-      "passed": true,
-      "detail": "{\"title\":\"JobPilot Pro Popup\",\"rootChildren\":1,\"text\":\"JP\\nJobPilot Pro\\n\\nv1.0.0\\n\\nDETECT JOB\\n🔍 Detect Current Job\\nOpen Side Panel\\nOpen Command Center (2.0)\",\"hasChromeRuntime\":true}"
+      "passed": false,
+      "detail": "{\"title\":\"chrome-extension://admccjkmockfdflocgggjfgdacdodkdf/popup.html\",\"rootChildren\":0,\"text\":\"Your file couldn’t be accessed\\n\\nIt may have been moved, edited, or deleted.\\n\\nERR_FILE_NOT_FOUND\",\"hasChromeRuntime\":false}"
     },
     {
       "name": "Popup has chrome.runtime access",
-      "passed": true,
+      "passed": false,
       "detail": ""
     },
     {
       "name": "Side panel page loads and renders",
-      "passed": true,
-      "detail": "{\"rootChildren\":1,\"text\":\"JobPilot Pro\\nJob Details\\n✕\\nSenior Power BI Developer — Greenhouse\\n💰 ₹28,00,000 LPA\\n📅 11/27/2026\\nLoaded Resumes\\n📄\\nNo resumes loaded. Load a resume from the extension.\\nAutofill Actions\\n✏️ Auto-fill application form\\nClose Side Panel\"}"
+      "passed": false,
+      "detail": "{\"rootChildren\":0,\"text\":\"Your file couldn’t be accessed\\n\\nIt may have been moved, edited, or deleted.\\n\\nERR_FILE_NOT_FOUND\"}"
     },
     {
-      "name": "Background message routing (JOBPILOT_GET_ALL_JOBS)",
-      "passed": true,
-      "detail": "{\"type\":\"JOBS_FETCHED\",\"success\":true,\"isArray\":true}"
-    },
-    {
-      "name": "greenhouse.html: fixture loaded with form fields",
-      "passed": true,
-      "detail": "{\"tagged\":12,\"totalInputs\":12,\"title\":\"Senior Power BI Developer — Greenhouse\"}"
-    },
-    {
-      "name": "greenhouse.html: job posting detected",
-      "passed": true,
-      "detail": "{\"type\":\"JOB_DETECTED\",\"data\":{\"url\":\"http://127.0.0.1:8765/greenhouse.html\",\"title\":\"Senior Power BI Developer — Greenhouse\",\"company\":\"\",\"location\":\"\",\"salary\":\"₹28,00,000 LPA\",\"description\":\"Senior"
-    },
-    {
-      "name": "greenhouse.html: form field detection",
-      "passed": true,
-      "detail": "12 fields"
-    },
-    {
-      "name": "greenhouse.html: content script injected & fields tagged",
-      "passed": true,
-      "detail": "{\"tagged\":12,\"total\":12}"
-    },
-    {
-      "name": "greenhouse.html: assisted autofill applied",
-      "passed": true,
-      "detail": "{\"type\":\"AUTOFILL_COMPLETE\",\"success\":true,\"filledFields\":7,\"totalFields\":7,\"skipped\":[],\"mappings\":7}"
-    },
-    {
-      "name": "greenhouse.html: values present in DOM",
-      "passed": true,
-      "detail": "{\"full_name\":\"Test Candidate\",\"email\":\"candidate@example.invalid\",\"phone\":\"+1 202-555-0100\",\"location\":\"Delhi NCR\",\"linkedin_url\":\"https://www.linkedin.com/in/example-candidate\",\"experience\":\"11\",\"cover_letter\":\"Experienced Power BI developer.\"}"
-    },
-    {
-      "name": "greenhouse.html: no form submission triggered",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "name": "Greenhouse: dynamically loaded field detected",
-      "passed": true,
-      "detail": "{\"exists\":true,\"tagged\":true}"
-    },
-    {
-      "name": "lever.html: fixture loaded with form fields",
-      "passed": true,
-      "detail": "{\"tagged\":0,\"totalInputs\":9,\"title\":\"Lead Power BI Developer application — Lever\"}"
-    },
-    {
-      "name": "lever.html: job posting detected",
-      "passed": true,
-      "detail": "{\"type\":\"JOB_DETECTED\",\"data\":{\"url\":\"http://127.0.0.1:8765/lever.html\",\"title\":\"Lead Power BI Developer application — Lever\",\"company\":\"\",\"location\":\"\",\"salary\":\"\",\"description\":\"Lead Power BI Develo"
-    },
-    {
-      "name": "lever.html: form field detection",
-      "passed": true,
-      "detail": "9 fields"
-    },
-    {
-      "name": "lever.html: content script injected & fields tagged",
-      "passed": true,
-      "detail": "{\"tagged\":9,\"total\":9}"
-    },
-    {
-      "name": "lever.html: assisted autofill applied",
-      "passed": true,
-      "detail": "{\"type\":\"AUTOFILL_COMPLETE\",\"success\":true,\"filledFields\":4,\"totalFields\":4,\"skipped\":[],\"mappings\":4}"
-    },
-    {
-      "name": "lever.html: values present in DOM",
-      "passed": true,
-      "detail": "{\"name\":\"Test Candidate\",\"email\":\"candidate@example.invalid\",\"phone\":\"+1 202-555-0100\",\"designation\":\"Senior Power BI Developer\"}"
-    },
-    {
-      "name": "lever.html: no form submission triggered",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "name": "workday.html: fixture loaded with form fields",
-      "passed": true,
-      "detail": "{\"tagged\":0,\"totalInputs\":11,\"title\":\"BI Manager - Workday-style application\"}"
-    },
-    {
-      "name": "workday.html: job posting detected",
-      "passed": true,
-      "detail": "{\"type\":\"JOB_DETECTED\",\"data\":{\"url\":\"http://127.0.0.1:8765/workday.html\",\"title\":\"BI Manager - Workday-style application\",\"company\":\"\",\"location\":\"\",\"salary\":\"\",\"description\":\"Business Intelligence M"
-    },
-    {
-      "name": "workday.html: form field detection",
-      "passed": true,
-      "detail": "11 fields"
-    },
-    {
-      "name": "workday.html: content script injected & fields tagged",
-      "passed": true,
-      "detail": "{\"tagged\":11,\"total\":11}"
-    },
-    {
-      "name": "workday.html: assisted autofill applied",
-      "passed": true,
-      "detail": "{\"type\":\"AUTOFILL_COMPLETE\",\"success\":true,\"filledFields\":10,\"totalFields\":10,\"skipped\":[],\"mappings\":10}"
-    },
-    {
-      "name": "workday.html: values present in DOM",
-      "passed": true,
-      "detail": "{\"candidateName\":\"Test Candidate\",\"emailAddress\":\"candidate@example.invalid\",\"phoneNumber\":\"+1 202-555-0100\",\"location\":\"Delhi NCR\",\"experienceLevel\":\"11\",\"linkedIn\":\"https://www.linkedin.com/in/example-candidate\",\"noticePeriod\":\"30 days\",\"workAuth\":\"CHECKED:Yes\",\"answer\":\"Experienced Power BI developer.\"}"
-    },
-    {
-      "name": "workday.html: no form submission triggered",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "name": "Workday: dynamically added field detected after re-scan",
-      "passed": true,
-      "detail": "{\"exists\":true,\"tagged\":true}"
-    },
-    {
-      "name": "generic.html: fixture loaded with form fields",
-      "passed": true,
-      "detail": "{\"tagged\":0,\"totalInputs\":11,\"title\":\"Data Analytics Lead — Generic Careers\"}"
-    },
-    {
-      "name": "generic.html: job posting detected",
-      "passed": true,
-      "detail": "{\"type\":\"JOB_DETECTED\",\"data\":{\"url\":\"http://127.0.0.1:8765/generic.html\",\"title\":\"Data Analytics Lead — Generic Careers\",\"company\":\"\",\"location\":\"\",\"salary\":\"\",\"description\":\"Data Analytics Lead\\nGen"
-    },
-    {
-      "name": "generic.html: form field detection",
-      "passed": true,
-      "detail": "11 fields"
-    },
-    {
-      "name": "generic.html: content script injected & fields tagged",
-      "passed": true,
-      "detail": "{\"tagged\":11,\"total\":11}"
-    },
-    {
-      "name": "generic.html: assisted autofill applied",
-      "passed": true,
-      "detail": "{\"type\":\"AUTOFILL_COMPLETE\",\"success\":true,\"filledFields\":8,\"totalFields\":8,\"skipped\":[],\"mappings\":8}"
-    },
-    {
-      "name": "generic.html: values present in DOM",
-      "passed": true,
-      "detail": "{\"fullName\":\"Test Candidate\",\"email\":\"candidate@example.invalid\",\"phone\":\"+1 202-555-0100\",\"location\":\"Delhi NCR\",\"education\":\"B.Tech\",\"noticePeriod\":\"30 days\",\"expectedSalary\":\"2500000\",\"coverLetter\":\"Experienced Power BI developer.\"}"
-    },
-    {
-      "name": "generic.html: no form submission triggered",
-      "passed": true,
-      "detail": ""
-    },
-    {
-      "name": "No uncaught JS errors during integration run",
-      "passed": true,
-      "detail": ""
+      "name": "Integration harness completed",
+      "passed": false,
+      "detail": "JS exception: TypeError: Cannot read properties of undefined (reading 'sendMessage')\n    at <anonymous>:2:38\n    at <anonymous>:4:7"
     }
   ],
   "consoleErrors": []

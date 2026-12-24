@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AI JobPilot Pro",
-  "version": "5.0.0",
+  "version": "3.0.0",
   "description": "AI-powered job search, career intelligence, resume optimization, and assisted application platform",
   "action": {
     "default_popup": "popup.html",

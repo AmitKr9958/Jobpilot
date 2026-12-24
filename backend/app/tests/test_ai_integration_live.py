@@ -25,6 +25,39 @@ OLLAMA_URL = "http://127.0.0.1:11434"
 # Test user configuration
 TEST_PASSWORD = "StrongIntegrationPass123!"
 
+# Check if backend and Ollama are available
+def _check_backend_available() -> bool:
+    try:
+        import httpx
+        client = httpx.Client(timeout=2.0)
+        resp = client.get(f"{BASE_URL}/health", timeout=2.0)
+        client.close()
+        return resp.status_code in [200, 404]
+    except Exception:
+        return False
+
+def _check_ollama_available() -> bool:
+    try:
+        import httpx
+        client = httpx.Client(timeout=2.0)
+        resp = client.get(f"{OLLAMA_URL}/api/tags", timeout=2.0)
+        client.close()
+        return resp.status_code == 200
+    except Exception:
+        return False
+
+BACKEND_AVAILABLE = _check_backend_available()
+OLLAMA_AVAILABLE = _check_ollama_available()
+
+pytestmark = pytest.mark.skipif(
+    not (BACKEND_AVAILABLE or OLLAMA_AVAILABLE),
+    reason="Live integration tests require running backend (port 8000) or Ollama (port 11434)",
+)
+
+# Helper to skip tests that require backend when it's unavailable
+def skip_if_no_backend(reason="Backend not available"):
+    return pytest.mark.skipif(not BACKEND_AVAILABLE, reason=reason)
+
 
 @pytest.fixture
 def auth_token() -> dict:
@@ -190,6 +223,7 @@ class TestDirectOllamaPath:
 
 
 @pytest.mark.integration
+@pytest.mark.skipif(not BACKEND_AVAILABLE, reason="Backend not running")
 class TestBackendGatewayPath:
     """Test suite for Backend AI Gateway path (with session token).
 
@@ -290,6 +324,7 @@ class TestBackendGatewayPath:
         finally:
             client.close()
 
+    @skip_if_no_backend("Backend not running")
     def test_proxy_success_with_valid_token(self, auth_token):
         """Test successful generation via backend proxy with valid authentication."""
         client = httpx.Client(timeout=300.0)
@@ -342,6 +377,7 @@ class TestBackendGatewayPath:
         finally:
             client.close()
 
+    @skip_if_no_backend("Backend not running")
     def test_models_endpoint_with_auth(self, auth_token):
         """Test that /models endpoint returns models when authenticated."""
         client = httpx.Client(timeout=10.0)
@@ -366,6 +402,7 @@ class TestBackendGatewayPath:
         finally:
             client.close()
 
+    @skip_if_no_backend("Backend not running")
     def test_status_endpoint_with_auth(self, auth_token):
         """Test that /status endpoint returns status when authenticated."""
         client = httpx.Client(timeout=10.0)
@@ -382,6 +419,7 @@ class TestBackendGatewayPath:
 
 
 @pytest.mark.integration
+@pytest.mark.skipif(not BACKEND_AVAILABLE, reason="Backend not running")
 class TestAIResponseFormats:
     """Test suite for verifying correct response format parsing."""
 
@@ -455,6 +493,7 @@ class TestAIResponseFormats:
 
 
 @pytest.mark.integration
+@pytest.mark.skipif(not BACKEND_AVAILABLE, reason="Backend not running")
 class TestEdgeCases:
     """Test suite for edge cases and error handling."""
 
@@ -517,6 +556,7 @@ class TestEdgeCases:
 
 
 @pytest.mark.integration
+@skip_if_no_backend("Backend not running")
 def test_full_flow_integration(auth_token):
     """End-to-end test of the complete AI flow.
 

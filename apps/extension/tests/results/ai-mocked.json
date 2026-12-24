@@ -1,17 +1,7 @@
 [
   {
-    "name": "AI answer path returns generated content",
-    "passed": true,
-    "detail": "{\"type\":\"ANSWER_GENERATED\",\"data\":{\"answer\":\"7 years of Power BI experience.\",\"confidence\":0.8,\"usage\":{\"promptTokens\":12,\"completionTokens\":8,\"totalTokens\":20},\"servedBy\":{\"provider\":\"ollama\",\"model\":\"gemma4:12b\"},\"fallbackUsed\":false},\"success\":true}"
-  },
-  {
-    "name": "AI request sent with correct model and prompt",
-    "passed": true,
-    "detail": "{\"model\":\"gemma4:12b\",\"messages\":[{\"role\":\"system\",\"content\":\"You are a career assistant answering a job application screening question. Be concise, professiona"
-  },
-  {
-    "name": "AI API error handled structurally",
-    "passed": true,
-    "detail": "{\"type\":\"ERROR\",\"error\":\"The provider is unavailable. Check the endpoint or use a fallback.\",\"success\":false,\"errorKind\":\"provider_unavailable\",\"servedBy\":{\"provider\":\"ollama\",\"model\":\"gemma4:12b\"}}"
+    "name": "AI harness completed",
+    "passed": false,
+    "detail": "JS exception: TypeError: Cannot read properties of undefined (reading 'sendMessage')\n    at <anonymous>:2:33\n    at <anonymous>:9:5"
   }
 ]

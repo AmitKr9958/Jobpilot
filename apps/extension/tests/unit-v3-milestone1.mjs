@@ -181,7 +181,7 @@ await test("rankJobsV3 sorts descending and respects custom weights", () => {
 await test("filterJobsV3 + sortJobsV3 work with unknown fields", () => {
   store.__resetJobStore();
   const jobs = [
-    store.toJobRecord({ title: "BI Lead", company: "Acme", url: "https://a.example/f", location: "Delhi NCR", workMode: "remote", requiredSkills: ["Power BI"], salaryMax: 2000000, postedAt: "2026-11-20" }),
+    store.toJobRecord({ title: "BI Lead", company: "Acme", url: "https://a.example/f", location: "Delhi NCR", workMode: "remote", requiredSkills: ["Power BI"], salaryMax: 2000000, postedAt: "2026-12-01" }),
     store.toJobRecord({ title: "Nurse", company: "Clinic", url: "https://b.example/f", location: "Mumbai", workMode: "onsite", postedAt: "2020-01-01" }),
   ].filter(Boolean);
   const remote = store.filterJobsV3(jobs, { workMode: "remote" });

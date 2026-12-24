@@ -1,6 +1,6 @@
 # AI Provider Compatibility Report
 
-**Date:** 2026-11-28 · **Status definitions:** `Implemented` = descriptor + adapter code exists · `UI-configurable` = provider can be selected, keyed, discovered and tested from the Settings page · `Verified` = connection/generation actually exercised against that provider in this environment.
+**Date:** 2026-12-24 · **Git SHA:** 21e351f
 
 | # | Provider | Implemented | UI-configurable | Verified live | Notes |
 |---|---|---|---|---|---|
