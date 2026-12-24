@@ -423,8 +423,13 @@ def refresh_token():
 
 
 @router.get("/session")
-def get_session(current: dict = Depends(dependency.get_current_user)):
-    """Return the current authenticated user's session info."""
+def get_session(db: Session = Depends(get_db), token: str = Depends(security.get_authorization_header)):
+    """Return the current authenticated user's session info, or null if unauthenticated."""
+    if not token:
+        return {"user": None, "expires": None}
+    current = dependency.get_current_user_or_none(db, token)
+    if not current:
+        return {"user": None, "expires": None}
     return {
         "user": schemas.UserPublic.model_validate(current["user"]),
         "expires": current.get("token_exp"),

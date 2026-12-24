@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 import jwt
+from fastapi import Header
 from passlib.context import CryptContext
 from pydantic import BaseModel
 
@@ -122,3 +123,17 @@ def decode_token(token: str, expected_type: Optional[str] = None) -> Optional[To
 
 def generate_secure_secret(length: int = 48) -> str:
     return secrets.token_urlsafe(length)
+
+
+def get_authorization_header(authorization: str = Header(default="")) -> Optional[str]:
+    """Extract the bearer token from the Authorization header.
+
+    Returns the raw token string (without "Bearer " prefix) when present,
+    or an empty string when no Authorization header is provided.
+    """
+    if not authorization:
+        return ""
+    token = authorization.strip()
+    if token.lower().startswith("bearer "):
+        return token[7:].strip()
+    return token

@@ -182,6 +182,49 @@ def get_current_user(
     }
 
 
+def get_current_user_or_none(
+    db: Session,
+    token: str,
+) -> Optional[dict]:
+    """Return current user info for a bearer token, or None if invalid/missing.
+
+    Unlike get_current_user, this never raises HTTPException; it returns None
+    for any failure so callers can fall back gracefully (e.g. session probes).
+    """
+    try:
+        if not token or not token.strip():
+            return None
+        token = token.strip()
+        if token.lower().startswith("bearer "):
+            token = token[7:].strip()
+        payload = security.decode_token(token, expected_type="access")
+        if payload is None:
+            return None
+        if is_jti_revoked(db, payload.jti):
+            return None
+        try:
+            user_id = int(payload.sub)
+        except (TypeError, ValueError):
+            return None
+        user = user_svc.get(db, user_id=user_id)
+        if not user or not user.is_active:
+            return None
+        current_tv = int(getattr(user, "token_version", 1) or 1)
+        token_tv = int(payload.tv if payload.tv is not None else 1)
+        if token_tv != current_tv:
+            return None
+        if not user.is_email_verified:
+            return None
+        return {
+            "user": user,
+            "user_id": user.id,
+            "jti": payload.jti,
+            "token_exp": payload.exp,
+        }
+    except Exception:
+        return None
+
+
 def require_admin(
     current: dict = Depends(get_current_user),
 ) -> Dict:
