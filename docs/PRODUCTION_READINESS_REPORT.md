@@ -1,5 +1,9 @@
 # JobPilot Pro — Production Readiness Report
 
+> **SUPERSEDED — 2026-12-25.** Historical snapshot only; authoritative status
+> is **NOT READY**. See
+> [PRODUCTION_READINESS_MASTER_REPORT.md](PRODUCTION_READINESS_MASTER_REPORT.md).
+
 **Assessment Date:** 2026-12-05  
 **Repository:** `https://github.com/AmitKr9958/Job-auto-fill`  
 **Branch:** `feature/production-hardening` (`HEAD` commit `94c348f`; local working tree includes uncommitted hardening, UI, extension, test, and documentation improvements)

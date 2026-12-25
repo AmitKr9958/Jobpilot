@@ -1,5 +1,9 @@
 # FINAL_DEPLOYMENT_STATUS.md
 
+> **SUPERSEDED — 2026-12-25.** Historical deployment snapshot; not evidence that
+> the currently documented staging URL is healthy. Fresh probes and blockers
+> are in [docs/DEPLOYMENT_VERIFICATION.md](docs/DEPLOYMENT_VERIFICATION.md).
+
 ## JobPilot Pro — Final Deployment Status Report
 
 > Final status report for the free-tier deployment of JobPilot Pro.

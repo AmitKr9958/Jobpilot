@@ -4,6 +4,12 @@ A local-first job-search desk: live public job discovery, explainable matching,
 resume parsing and AI tailoring, application tracking, and a Chrome MV3
 extension. **Nothing is submitted automatically.**
 
+> **Current release status (2026-12-25): NOT READY.** This README's capability
+> list below is a historical acceptance snapshot, not a current release verdict.
+> See the authoritative
+> [PRODUCTION_READINESS_MASTER_REPORT.md](docs/PRODUCTION_READINESS_MASTER_REPORT.md)
+> for the verified gates, blockers and commands.
+
 ## Verified capabilities
 
 The following were exercised in Chrome against a running backend and a real

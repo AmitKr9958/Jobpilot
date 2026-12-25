@@ -1,5 +1,9 @@
 # JobPilot Pro — Final Production Readiness Audit
 
+> **SUPERSEDED — 2026-12-25.** Historical snapshot only; not a current release
+> verdict. The authoritative status is **NOT READY**. See
+> [docs/PRODUCTION_READINESS_MASTER_REPORT.md](docs/PRODUCTION_READINESS_MASTER_REPORT.md).
+
 ## Audit Date: 2026-12-24
 
 ## 1. Build & Release

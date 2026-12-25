@@ -1,5 +1,11 @@
 # FINAL ACCEPTANCE REPORT — JobPilot Pro v3.0
 
+> **SUPERSEDED — 2026-12-25.** Historical snapshot only. Its "production ready"
+> claim and test totals were not re-verified, and the current authoritative
+> status is **NOT READY**. See
+> [docs/PRODUCTION_READINESS_MASTER_REPORT.md](docs/PRODUCTION_READINESS_MASTER_REPORT.md)
+> and [docs/PRODUCTION_EXECUTION_TRACKER.md](docs/PRODUCTION_EXECUTION_TRACKER.md).
+
 **Generated:** 2026-12-23  
 **Scope:** Complete codebase validation  
 **Overall Verdict:** **PRODUCTION READY WITH DOCUMENTED LIMITATIONS**

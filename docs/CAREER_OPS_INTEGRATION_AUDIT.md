@@ -1,6 +1,11 @@
 # CAREER-OPS INTEGRATION AUDIT
 
-**Date:** 2026-12-25
+> **SUPERSEDED — 2026-12-25.** This audit's "production-ready" claims were not
+> verified and are contradicted by the current acceptance evidence. The
+> authoritative, corrected mapping is [CAREER_OPS_PARITY_MATRIX.md](CAREER_OPS_PARITY_MATRIX.md);
+> overall status is **NOT READY**.
+
+**Date:** 2026-12-25  
 **Auditor:** Claude Opus 4.5
 **Scope:** JobPilot Pro Career-Ops integration assessment
 

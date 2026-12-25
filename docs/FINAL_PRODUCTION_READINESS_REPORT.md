@@ -1,5 +1,9 @@
 # FINAL PRODUCTION READINESS REPORT — JobPilot Pro
 
+> **SUPERSEDED — 2026-12-25.** Historical snapshot only; authoritative status
+> is **NOT READY**. See
+> [PRODUCTION_READINESS_MASTER_REPORT.md](PRODUCTION_READINESS_MASTER_REPORT.md).
+
 **Report Date:** 2026-12-07 (IST)  
 **Repository:** `https://github.com/AmitKr9958/Job-auto-fill` (`C:\Users\amitk\jobpilot-pro`)  
 **Branch:** `feature/production-hardening` (`main` untouched, zero merges)  

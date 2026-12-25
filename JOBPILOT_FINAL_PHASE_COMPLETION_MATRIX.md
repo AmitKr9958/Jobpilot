@@ -1,5 +1,10 @@
 # JobPilot Pro — Final Phase Completion Matrix
 
+> **SUPERSEDED — 2026-12-25.** Historical matrix against another branch. Phase
+> completion claims are not the current product verdict. See the authoritative
+> [docs/PRODUCTION_READINESS_MASTER_REPORT.md](docs/PRODUCTION_READINESS_MASTER_REPORT.md)
+> and [docs/PRODUCTION_EXECUTION_TRACKER.md](docs/PRODUCTION_EXECUTION_TRACKER.md).
+
 ## Audit Context
 - Audit date: 2026-12-24
 - Repository: D:\jobpilot-pro

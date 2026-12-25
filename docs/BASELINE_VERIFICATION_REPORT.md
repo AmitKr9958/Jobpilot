@@ -1,5 +1,11 @@
 # JOBPILOT PRO — BASELINE VERIFICATION & PARITY REPORT
 
+> **SUPERSEDED — 2026-12-25.** This baseline contains stale claims (notably
+> "all live providers unavailable"). The canonical discovery module now exposes
+> working public adapters, and the current authoritative status is **NOT READY**.
+> See [PRODUCTION_READINESS_MASTER_REPORT.md](PRODUCTION_READINESS_MASTER_REPORT.md)
+> and [CAREER_OPS_PARITY_MATRIX.md](CAREER_OPS_PARITY_MATRIX.md).
+
 **Date:** 2026-12-25  
 **Author:** Senior Software Architect & QA Lead  
 **Scope:** Comprehensive verification of JobPilot Pro codebase (`D:\jobpilot-pro`), bridging Jobright intelligence and Simplify extension capabilities.

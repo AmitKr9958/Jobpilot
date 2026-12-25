@@ -1,5 +1,10 @@
 # JobPilot Pro — Final Independent Acceptance Audit
 
+> **SUPERSEDED — 2026-12-25.** Historical audit against a different branch;
+> its completion verdict was not re-verified and is not current release
+> evidence. The authoritative status is **NOT READY**. See
+> [docs/PRODUCTION_READINESS_MASTER_REPORT.md](docs/PRODUCTION_READINESS_MASTER_REPORT.md).
+
 ## Audit Metadata
 - Auditor: Claude Code (Opus 4.5) acting as independent verifier
 - Date: 2026-12-24
