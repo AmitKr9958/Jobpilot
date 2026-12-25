@@ -112,3 +112,28 @@ def delete_saved_search(saved_id: int, current: dict = Depends(dependency.get_cu
     item.soft_delete()
     db.commit()
     return None
+
+
+@router.post("/saved/{saved_id}/restore", response_model=schemas.SavedSearchRead)
+def restore_saved_search(saved_id: int, current: dict = Depends(dependency.get_current_user), db: Session = Depends(get_db)):
+    """Restore a soft-deleted saved search owned by the current user.
+
+    The lookup intentionally includes deleted rows, but still scopes by
+    user_id.  Another user's saved-search id is indistinguishable from a
+    missing id (404) to avoid leaking ownership.
+    """
+    item = (
+        db.query(models.SavedSearch)
+        .filter(
+            models.SavedSearch.id == saved_id,
+            models.SavedSearch.user_id == current["user"].id,
+        )
+        .first()
+    )
+    if item is None:
+        raise HTTPException(status_code=404, detail="Saved search not found")
+    if item.is_deleted:
+        item.restore()
+        db.commit()
+        db.refresh(item)
+    return item

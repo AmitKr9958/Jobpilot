@@ -30,6 +30,18 @@ depends_on = None
 
 
 def upgrade() -> None:
+    bind = op.get_bind()
+    inspector = sa.inspect(bind)
+    if "agent_settings" not in inspector.get_table_names():
+        return
+    columns = {column["name"] for column in inspector.get_columns("agent_settings")}
+    # f2b3c4d5e6f7 created the agent tables with ``Table.create`` using the
+    # *current* ORM metadata.  A fresh upgrade therefore already has this
+    # column (the model was updated with this safety guard before this
+    # migration runs).  Be idempotent so a clean migration-only database
+    # reaches head instead of failing with DuplicateColumn.
+    if "auto_submit_confirmed_at" in columns:
+        return
     op.add_column(
         "agent_settings",
         sa.Column("auto_submit_confirmed_at", sa.DateTime(timezone=True), nullable=True),
@@ -37,4 +49,10 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_column("agent_settings", "auto_submit_confirmed_at")
+    bind = op.get_bind()
+    inspector = sa.inspect(bind)
+    if "agent_settings" not in inspector.get_table_names():
+        return
+    columns = {column["name"] for column in inspector.get_columns("agent_settings")}
+    if "auto_submit_confirmed_at" in columns:
+        op.drop_column("agent_settings", "auto_submit_confirmed_at")

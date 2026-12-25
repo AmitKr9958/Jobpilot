@@ -17,7 +17,12 @@ class TimestampMixin:
     """created_at / updated_at for every table."""
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
-    updated_at = Column(DateTime(timezone=True), server_default=func.now(), server_onupdate=func.now())
+    # ``server_onupdate`` alone does not emit an UPDATE value on SQLite (and
+    # would require an external PostgreSQL trigger).  A Python-side onupdate
+    # keeps updated_at correct on every supported database.
+    updated_at = Column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=now
+    )
 
 
 class SoftDeleteMixin:
@@ -50,7 +55,9 @@ class Base(DeclarativeBase):
 
     # Universal timestamps + soft delete, mixed in by convention
     created_at = Column(DateTime(timezone=True), server_default=func.now())
-    updated_at = Column(DateTime(timezone=True), server_default=func.now(), server_onupdate=func.now())
+    updated_at = Column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=now
+    )
     # Soft-delete flag + timestamp (persisted to the DB)
     is_deleted = Column(Boolean, nullable=False, default=False, index=True)
     deleted_at = Column(DateTime(timezone=True), nullable=True)
