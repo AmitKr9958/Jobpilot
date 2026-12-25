@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * Cross-platform runner for Chrome MV3 extension CDP E2E verification.
- * Serves synthetic ATS fixtures on :8765, launches Google Chrome with --load-extension=dist,
- * executes tests/playwright-functional.mjs over CDP (:9224), and cleans up processes.
+ * Serves synthetic ATS fixtures on :8765, launches the Playwright Chromium binary
+ * (or CHROME_BIN when explicitly set) with --load-extension=dist, executes
+ * tests/playwright-functional.mjs over CDP (:9224), and cleans up processes.
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -109,6 +110,9 @@ async function waitForCdp(timeoutMs = 20000) {
 }
 
 let exitCode = 1;
+const browserLabel = process.env.CHROME_BIN
+  ? 'Explicit CHROME_BIN browser (see CHROME_BIN)'
+  : 'Playwright bundled Chromium (Chrome-compatible)';
 try {
   const ready = await waitForCdp();
   if (!ready) {
@@ -125,6 +129,7 @@ try {
           CHROME_CDP_URL: `http://127.0.0.1:${cdpPort}`,
           CHROME_LAUNCH_LOG: logPath,
           CHROME_E2E_REPORT: reportPath,
+          JOBPILOT_E2E_ENV: `${browserLabel} / MV3 extension / CDP-attached Playwright / fixture server :${port}`,
         },
       });
       child.on("exit", (code) => resolve(code ?? 1));

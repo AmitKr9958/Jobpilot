@@ -48,100 +48,103 @@ try {
 let logTxt = fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8') : '';
 let EXT_ID = process.env.JOBPILOT_EXT_ID || null;
 
-// Try to get extension ID from CDP target list (popup.html targets)
-async function detectExtensionId() {
-  // First try: from env
-  if (EXT_ID) return EXT_ID;
+// Multiple extensions can be present in a Chromium profile (built-in component
+// extensions included).  Never assume the first chrome-extension target is ours;
+// verify its runtime manifest name before running any assertions.
+async function isJobPilotExtension(candId) {
+  for (const worker of ctx.serviceWorkers?.() || []) {
+    if (!worker.url().startsWith(`chrome-extension://${candId}/`)) continue;
+    try {
+      const name = await worker.evaluate(
+        () => globalThis.chrome?.runtime?.getManifest?.()?.name || '',
+      );
+      if (name === 'AI JobPilot Pro') return true;
+    } catch { /* fall through to popup check */ }
+  }
 
-  // Second try: from CDP target list - look for popup.html targets
+  let page;
   try {
-    const targets = await fetch(`${CDP_URL}/json/list`).then((r) => r.json());
-    console.log('CDP targets found:', targets.length);
-    for (const t of targets) {
-      if (t.url && t.url.includes('chrome-extension://')) {
-        console.log('  CDP target:', t.url);
-        const m = (t.url || '').match(/chrome-extension:\/\/([a-z2-7]{32})\/popup\.html/);
-        if (m) return m[1];
+    page = await ctx.newPage();
+    await page.goto(`chrome-extension://${candId}/popup.html`, {
+      waitUntil: 'domcontentloaded',
+      timeout: 7000,
+    });
+    const name = await page.evaluate(
+      () => globalThis.chrome?.runtime?.getManifest?.()?.name || '',
+    );
+    return name === 'AI JobPilot Pro';
+  } catch {
+    return false;
+  } finally {
+    if (page) await page.close().catch(() => {});
+  }
+}
+
+async function detectExtensionId() {
+  const candidates = new Set();
+  const inspected = new Set();
+  if (EXT_ID) candidates.add(EXT_ID);
+  const deadline = Date.now() + 15000;
+  let printedTargets = false;
+
+  while (Date.now() < deadline) {
+    for (const worker of ctx.serviceWorkers?.() || []) {
+      const match = worker.url().match(/chrome-extension:\/\/([a-z2-7]{32})\//);
+      if (match) candidates.add(match[1]);
+    }
+
+    try {
+      const targets = await fetch(`${CDP_URL}/json/list`).then((r) => r.json());
+      if (!printedTargets) {
+        console.log('CDP targets found:', targets.length);
+        printedTargets = true;
+      }
+      for (const target of targets) {
+        const match = (target.url || '').match(/chrome-extension:\/\/([a-z2-7]{32})\//);
+        if (match) candidates.add(match[1]);
+      }
+    } catch (e) {
+      if (!printedTargets) {
+        console.log('Error fetching CDP targets:', e.message);
+        printedTargets = true;
       }
     }
-  } catch (e) { console.log('Error fetching CDP targets:', e.message); }
 
-  // Third try: from CDP target list - any chrome-extension target
-  try {
-    const targets = await fetch(`${CDP_URL}/json/list`).then((r) => r.json());
-    for (const t of targets) {
-      const m = (t.url || '').match(/chrome-extension:\/\/([a-z2-7]{32})\//);
-      if (m) return m[1];
+    // The Chrome stderr log is appended by the browser after it has loaded the
+    // content script.  Re-read it while waiting; a single read at startup can
+    // happen before the worker/target is exposed over CDP.
+    try {
+      logTxt = fs.readFileSync(LOG, 'utf8');
+    } catch { /* log not ready */ }
+    for (const match of logTxt.matchAll(/chrome-extension:\/\/([a-z2-7]{32})\//g)) {
+      candidates.add(match[1]);
     }
-  } catch { /* ignore */ }
 
-  // Fourth try: from log file
-  for (const m of logTxt.matchAll(/chrome-extension:\/\/([a-z2-7]{32})\//g)) {
-    return m[1];
+    for (const candidate of candidates) {
+      if (inspected.has(candidate)) continue;
+      inspected.add(candidate);
+      try {
+        if (await isJobPilotExtension(candidate)) {
+          console.log('Selected JobPilot extension:', candidate);
+          return candidate;
+        }
+      } catch { /* component extension may not expose a manifest */ }
+    }
+    await sleep(250);
   }
-
-  // Last resort: probe from service workers (may not work in headless)
-  for (const w of ctx.serviceWorkers?.() || []) {
-    const m = w.url().match(/chrome-extension:\/\/([a-z2-7]{32})\//);
-    if (m) return m[1];
-  }
-
   return null;
 }
 
 EXT_ID = await detectExtensionId();
 
-async function isJobPilotExtension(candId) {
-  // Use CDP to check if we have popup targets for this extension
-  try {
-    const targets = await fetch(`${CDP_URL}/json/list`).then((r) => r.json());
-    for (const t of targets) {
-      if (t.url.startsWith(`chrome-extension://${candId}/popup.html`)) {
-        console.log('Found popup target, extension verified');
-        return true;
-      }
-    }
-  } catch (e) {
-    console.log('Error in isJobPilotExtension:', e.message);
-  }
-
-    // Headless Chromium may expose only a service-worker target for the
-    // extension (no popup.html target until openExtPage is called).  Treat a
-    // service-worker target as sufficient verification.
-    try {
-      const targets = await fetch(CDP_URL + '/json/list').then((r) => r.json());
-      if (targets.some((t) => (t.url || '').includes('chrome-extension://' + candId + '/'))) {
-        console.log('Verified via chrome-extension target in list');
-        return true;
-      }
-    } catch (e) {
-      console.log('verify error:', e.message);
-    }
-
-  return false;
-}
-
-// Verify the extension ID is correct
-// First, check if we have a service worker (which may exist before popup.html)
-if (EXT_ID && !await isJobPilotExtension(EXT_ID)) {
-  // No popup target, but try to get ID from service workers
-  const sws = ctx.serviceWorkers?.() || [];
-  for (const w of sws) {
-    const m = w.url().match(/chrome-extension:\/\/([a-z2-7]{32})\/background\.js/);
-    if (m) {
-      EXT_ID = m[1];
-      console.log('Found extension ID from service worker:', EXT_ID);
-      break;
-    }
-  }
-}
-
 if (!EXT_ID) {
-  console.error('BLOCKED: Could not detect JobPilot extension. Check Chrome is running with --load-extension.');
+  console.error('BLOCKED: Could not find the AI JobPilot Pro extension among loaded extensions.');
   await browser.close();
   process.exit(2);
 }
-const ENV = 'Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765';
+const ENV =
+  process.env.JOBPILOT_E2E_ENV ||
+  'Playwright bundled Chromium (Chrome-compatible) / MV3 extension / CDP-attached Playwright / fixture server :8765';
 
 async function openExtPage(path = 'popup.html') {
   const targetUrl = `chrome-extension://${EXT_ID}/${path}`;

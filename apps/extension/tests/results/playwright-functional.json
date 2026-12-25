@@ -1,15 +1,14 @@
 {
-  "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
+  "environment": "Playwright bundled Chromium (Chrome-compatible) / MV3 extension / CDP-attached Playwright / fixture server :8765",
   "extensionId": "gdhdpdnbglgeohcmbdeiegicmallefpj",
   "counts": {
-    "PASS": 18,
-    "FAIL": 1,
+    "PASS": 19,
     "BLOCKED": 1
   },
   "evidence": [
     {
       "name": "Manifest + service worker startup",
-      "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
+      "environment": "Playwright bundled Chromium (Chrome-compatible) / MV3 extension / CDP-attached Playwright / fixture server :8765",
       "action": "Read CDP log for SW startup; open popup; query chrome.runtime.getManifest()",
       "expected": "MV3 manifest, extension id present, SW logged startup",
       "actual": "id=gdhdpdnbglgeohcmbdeiegicmallefpj, swLog=true, swLive=true, MV=3",
@@ -18,16 +17,16 @@
     },
     {
       "name": "Content script execution on supported fixture page",
-      "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
-      "action": "Navigate to greenhouse.html; count tagged fields vs total",
-      "expected": "All visible fields tagged with data-jobpilot-field-id",
-      "actual": "0/18 tagged",
-      "status": "FAIL",
+      "environment": "Playwright bundled Chromium (Chrome-compatible) / MV3 extension / CDP-attached Playwright / fixture server :8765",
+      "action": "Navigate to greenhouse.html; JOBPILOT_SCAN_FIELDS via background",
+      "expected": "Content script executes and returns >0 tagged fields",
+      "actual": "18 fields scanned, 18 total in DOM",
+      "status": "PASS",
       "evidence": ""
     },
     {
       "name": "Actual DOM field detection",
-      "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
+      "environment": "Playwright bundled Chromium (Chrome-compatible) / MV3 extension / CDP-attached Playwright / fixture server :8765",
       "action": "JOBPILOT_DETECT_FIELDS via background to workday tab",
       "expected": "success=true with >0 detected fields",
       "actual": "success=true, count=11",
@@ -36,7 +35,7 @@
     },
     {
       "name": "Candidate data mapped to fields",
-      "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
+      "environment": "Playwright bundled Chromium (Chrome-compatible) / MV3 extension / CDP-attached Playwright / fixture server :8765",
       "action": "JOBPILOT_MAP_FIELDS with profile + 3 fields",
       "expected": "fullName & email mapped, \"other\" skipped",
       "actual": "[{\"fieldId\":\"f0\",\"semantic\":\"fullName\",\"value\":\"Taylor Example\",\"source\":\"profile.fullName\",\"approved\":true},{\"fieldId\":\"f1\",\"semantic\":\"email\",\"value\":\"taylor@example.test\",\"source\":\"profile.email\",\"approved\":true}]",
@@ -45,7 +44,7 @@
     },
     {
       "name": "Actual autofill results in page DOM",
-      "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
+      "environment": "Playwright bundled Chromium (Chrome-compatible) / MV3 extension / CDP-attached Playwright / fixture server :8765",
       "action": "Detect fields → send JOBPILOT_AUTOFILL with profile → read input values",
       "expected": "Inputs contain candidate data in real DOM",
       "actual": "filled=5; DOM names=6",
@@ -54,7 +53,7 @@
     },
     {
       "name": "Dynamic field detection after DOM change",
-      "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
+      "environment": "Playwright bundled Chromium (Chrome-compatible) / MV3 extension / CDP-attached Playwright / fixture server :8765",
       "action": "Click addDynamic() in workday fixture; re-check tags",
       "expected": "New field appears and gets tagged",
       "actual": "before=0, after=12, dynamicTagged=true",
@@ -63,7 +62,7 @@
     },
     {
       "name": "Final submission requires explicit authorization",
-      "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
+      "environment": "Playwright bundled Chromium (Chrome-compatible) / MV3 extension / CDP-attached Playwright / fixture server :8765",
       "action": "WORKFLOW_AUTHORIZE_SUBMIT authorized=false; GET workflow",
       "expected": "Workflow does not allow submission without authorization",
       "actual": "submitted=undefined, canSubmit=undefined",
@@ -72,7 +71,7 @@
     },
     {
       "name": "Application tracker persistence",
-      "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
+      "environment": "Playwright bundled Chromium (Chrome-compatible) / MV3 extension / CDP-attached Playwright / fixture server :8765",
       "action": "STORE_APPLICATION then GET_APPLICATIONS",
       "expected": "Stored application retrievable",
       "actual": "count=1, found=true",
@@ -81,7 +80,7 @@
     },
     {
       "name": "AI provider settings persistence + model switching",
-      "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
+      "environment": "Playwright bundled Chromium (Chrome-compatible) / MV3 extension / CDP-attached Playwright / fixture server :8765",
       "action": "AI_GET_STATE → AI_SAVE_CONFIG(openai/gpt-4o-mini) → AI_GET_STATE → restore",
       "expected": "Active provider and selected model persisted",
       "actual": "active=openai, model=gpt-4o-mini",
@@ -90,7 +89,7 @@
     },
     {
       "name": "Invalid API key error handling",
-      "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
+      "environment": "Playwright bundled Chromium (Chrome-compatible) / MV3 extension / CDP-attached Playwright / fixture server :8765",
       "action": "AI_SET_CREDENTIAL(fake) → AI_TEST_CONNECTION(openai) → delete credential",
       "expected": "connected=false, structured error, no crash",
       "actual": "success=false, connected=false",
@@ -99,7 +98,7 @@
     },
     {
       "name": "Backend-unavailable behavior",
-      "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
+      "environment": "Playwright bundled Chromium (Chrome-compatible) / MV3 extension / CDP-attached Playwright / fixture server :8765",
       "action": "JOBPILOT_SYNC_WITH_BACKEND with unreachable URL",
       "expected": "Graceful error, no crash",
       "actual": "{\"type\":\"ERROR\",\"error\":\"Failed to fetch\",\"success\":false}",
@@ -108,7 +107,7 @@
     },
     {
       "name": "Screening answer generation + insertion path",
-      "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
+      "environment": "Playwright bundled Chromium (Chrome-compatible) / MV3 extension / CDP-attached Playwright / fixture server :8765",
       "action": "AI provider preflight",
       "expected": "Live test model configured",
       "actual": "No live Ollama/Groq test endpoint is configured in CI; no generation request was sent.",
@@ -117,7 +116,7 @@
     },
     {
       "name": "Resume file input exists (upload not verified)",
-      "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
+      "environment": "Playwright bundled Chromium (Chrome-compatible) / MV3 extension / CDP-attached Playwright / fixture server :8765",
       "action": "Inspect file input on resume_upload.html",
       "expected": "File input present; browser requires user gesture for selection",
       "actual": "present=true, type=file, accept=.pdf,.docx",
@@ -126,7 +125,7 @@
     },
     {
       "name": "Safe cancellation of automation",
-      "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
+      "environment": "Playwright bundled Chromium (Chrome-compatible) / MV3 extension / CDP-attached Playwright / fixture server :8765",
       "action": "WORKFLOW_SAVE active then paused/cancelled state",
       "expected": "Workflow state saved; no submission on cancel",
       "actual": "save1={\"type\":\"WORKFLOW_SAVED\",\"success\":true,\"data\":{\"url\":\"\",\"st, save2={\"type\":\"WORKFLOW_SAVED\",\"success\":true,\"data\":{\"url\":\"\",\"st",
@@ -135,7 +134,7 @@
     },
     {
       "name": "Multi-step navigation + state persistence",
-      "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
+      "environment": "Playwright bundled Chromium (Chrome-compatible) / MV3 extension / CDP-attached Playwright / fixture server :8765",
       "action": "Click Next on step 1; verify step 2 + progress bar",
       "expected": "Advances to step 2, progress changes",
       "actual": "step1=true, step2=true, progress 33%→67%",
@@ -144,7 +143,7 @@
     },
     {
       "name": "Shadow DOM scanning and verified autofill",
-      "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
+      "environment": "Playwright bundled Chromium (Chrome-compatible) / MV3 extension / CDP-attached Playwright / fixture server :8765",
       "action": "JOBPILOT_SCAN_FIELDS + JOBPILOT_UNIVERSAL_AUTOFILL on shadow_dom.html",
       "expected": "Shadow DOM inputs scanned, filled, and verified in shadowRoot",
       "actual": "scanned=3, verified=2, dom={\"name\":\"Taylor Shadow\",\"email\":\"shadow@example.test\"}",
@@ -153,7 +152,7 @@
     },
     {
       "name": "Iframe support (same-origin fill + cross-origin boundary notice)",
-      "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
+      "environment": "Playwright bundled Chromium (Chrome-compatible) / MV3 extension / CDP-attached Playwright / fixture server :8765",
       "action": "Scan & fill iframe_form.html + scan cross_origin_iframe.html",
       "expected": "Same-origin iframe field verified=1 AND cross-origin inaccessibleFrames >= 1",
       "actual": "iframeVal=Taylor Frame, sameVerified=1, crossInaccessible=1",
@@ -162,7 +161,7 @@
     },
     {
       "name": "Custom ARIA combobox post-write state verification (positive & negative)",
-      "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
+      "environment": "Playwright bundled Chromium (Chrome-compatible) / MV3 extension / CDP-attached Playwright / fixture server :8765",
       "action": "Fill working combobox and intentionally broken combobox",
       "expected": "Working reports verified with updated DOM; broken reports needs_review/failed",
       "actual": "working=verified (Austin, TX), broken=needs_review",
@@ -171,7 +170,7 @@
     },
     {
       "name": "Sensitive field approval gate & manual-submit safety check",
-      "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
+      "environment": "Playwright bundled Chromium (Chrome-compatible) / MV3 extension / CDP-attached Playwright / fixture server :8765",
       "action": "Fill fullName + unapproved workAuthorization on ashby.html",
       "expected": "fullName filled, workAuthorization blocked unless explicitly approved, Submit never clicked",
       "actual": "adapter=ashby, dom={\"name\":\"Taylor Ashby\",\"auth\":\"\"}, blockedSkipped=true, submitClicked=false",
@@ -180,7 +179,7 @@
     },
     {
       "name": "Extended ATS fixture detection + field scan (iCIMS/SR/Taleo/Workable/BambooHR/Jobvite/SAP/Oracle)",
-      "environment": "Google Chrome Stable / MV3 extension / CDP-attached Playwright / fixture server :8765",
+      "environment": "Playwright bundled Chromium (Chrome-compatible) / MV3 extension / CDP-attached Playwright / fixture server :8765",
       "action": "Scan 8 additional ATS synthetic fixtures",
       "expected": "Each fixture matches its ATS adapter and scans >= 3 fields",
       "actual": "icims.html:icims(5), smartrecruiters.html:smartrecruiters(4), taleo.html:taleo(4), workable.html:workable(5), bamboohr.html:bamboohr(4), jobvite.html:jobvite(4), successfactors.html:successfactors(4), oracle.html:oracle(3)",
