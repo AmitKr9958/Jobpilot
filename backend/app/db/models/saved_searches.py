@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from sqlalchemy import Boolean, Column, ForeignKey, Integer, String
+from datetime import datetime
+
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 
 from ..base import Base
@@ -19,5 +21,12 @@ class SavedSearch(Base):
     query = Column(String(512), nullable=False, default="")
     filters_json = Column(String(10000), nullable=True)
     is_alert_enabled = Column(Boolean, nullable=False, default=False)
+    is_deleted = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     user = relationship("User")
+
+    def soft_delete(self):
+        self.is_deleted = True
+        self.updated_at = datetime.utcnow()
