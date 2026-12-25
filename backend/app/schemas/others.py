@@ -320,8 +320,10 @@ class SavedSearchRead(BaseModel):
     query: str
     filters_json: Optional[str] = None
     is_alert_enabled: bool = False
+    is_deleted: bool = False
     created_at: datetime
     updated_at: datetime
+    deleted_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
 
