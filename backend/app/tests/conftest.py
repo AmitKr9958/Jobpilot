@@ -56,23 +56,6 @@ def client(test_db: sessionmaker) -> Iterator[TestClient]:
         yield test_client
     app.dependency_overrides.pop(get_db, None)
 
-@pytest.fixture(autouse=True)
-def _isolate_rate_limiter() -> Iterator[None]:
-    """Each test starts with empty rate-limit counters (memory backend only).
-
-    The suite performs many registrations/logins from the same test IP; without
-    isolation the shared 300 s window produces false 429s between tests. This
-    changes test isolation only, never production behaviour.
-    """
-    from backend.app.core import rate_limit
-
-    rate_limit.reset_state()
-    try:
-        yield
-    finally:
-        rate_limit.reset_state()
-
-
 
 @pytest.fixture(autouse=True)
 def _isolate_rate_limiter() -> Iterator[None]:
@@ -89,3 +72,10 @@ def _isolate_rate_limiter() -> Iterator[None]:
         yield
     finally:
         rate_limit.reset_state()
+
+
+@pytest.fixture
+def scheduler_token(monkeypatch):
+    """Scheduler auth token for testing the /api/v1/tasks/run endpoint."""
+    monkeypatch.setenv("SCHEDULER_TOKEN", "test-scheduler-token")
+    return "test-scheduler-token"

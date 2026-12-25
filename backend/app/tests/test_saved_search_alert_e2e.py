@@ -26,12 +26,6 @@ def _auth(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
 
 
-@pytest.fixture
-def scheduler_token(monkeypatch):
-    monkeypatch.setenv("SCHEDULER_TOKEN", "test-scheduler-token")
-    return "test-scheduler-token"
-
-
 class TestSavedSearchAlertE2E:
     def test_alert_digest_created_and_idempotent(
         self, client, scheduler_token, test_db
