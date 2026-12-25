@@ -148,18 +148,33 @@ def search(db: Session, keywords: str, payload: schemas.JobSearch) -> List[model
     )
 
     if keywords:
-        like = "%" + _escape_like(keywords.strip().lower()) + "%"
-        q = q.filter(
-            or_(
-                models.Job.title.ilike(like, escape="\\"),
-                models.Job.job_description.ilike(like, escape="\\"),
-                models.Company.name.ilike(like, escape="\\"),
+        keyword_terms = [t.strip() for t in keywords.split() if t.strip()]
+        if keyword_terms:
+            q = q.filter(
+                or_(
+                    *[
+                        or_(
+                            models.Job.title.ilike("%" + _escape_like(t.lower()) + "%", escape="\\"),
+                            models.Job.job_description.ilike("%" + _escape_like(t.lower()) + "%", escape="\\"),
+                            models.Company.name.ilike("%" + _escape_like(t.lower()) + "%", escape="\\"),
+                        )
+                        for t in keyword_terms
+                    ]
+                )
             )
-        )
 
     # Structured text filters use the same case-insensitive matching.
     if payload.title:
-        q = q.filter(models.Job.title.ilike("%" + _escape_like(payload.title.strip()) + "%", escape="\\"))
+        title_terms = [t.strip() for t in payload.title.split() if t.strip()]
+        if title_terms:
+            q = q.filter(
+                or_(
+                    *[
+                        models.Job.title.ilike("%" + _escape_like(t) + "%", escape="\\")
+                        for t in title_terms
+                    ]
+                )
+            )
     if payload.company:
         q = q.filter(models.Company.name.ilike("%" + _escape_like(payload.company.strip()) + "%", escape="\\"))
     if payload.location:
@@ -187,7 +202,16 @@ def search(db: Session, keywords: str, payload: schemas.JobSearch) -> List[model
             )
         )
     if payload.skills:
-        q = q.filter(models.Job.job_description.ilike("%" + _escape_like(payload.skills.lower()) + "%", escape="\\"))
+        skill_terms = [t.strip() for t in payload.skills.split(",") if t.strip()]
+        if skill_terms:
+            q = q.filter(
+                or_(
+                    *[
+                        models.Job.job_description.ilike("%" + _escape_like(t.lower()) + "%", escape="\\")
+                        for t in skill_terms
+                    ]
+                )
+            )
     if payload.description_keywords:
         q = q.filter(models.Job.job_description.ilike("%" + _escape_like(payload.description_keywords.lower()) + "%", escape="\\"))
     if payload.min_experience is not None:

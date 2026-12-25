@@ -551,6 +551,17 @@ def saved_search_run_job_search(db: Session, saved_search_id: int, user_id: int,
 
     payload = LooseJobSearch(filters_dict)
 
+    # Ensure job_search() attributes exist (it accesses title, company, location, etc.)
+    # Attributes that job_search checks with "is not None" must default to None,
+    # otherwise empty-string defaults trigger numeric/date filters that exclude all jobs.
+    for _attr in (
+        "title", "company", "location", "remote", "on_site", "hybrid",
+        "employment_type", "seniority", "skills", "description_keywords",
+        "min_experience", "max_experience", "min_salary", "posted_after",
+    ):
+        if not hasattr(payload, _attr):
+            setattr(payload, _attr, None)
+
     jobs = job_search(db, query, payload)
 
     existing_score_job_ids = (
