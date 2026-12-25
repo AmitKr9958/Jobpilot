@@ -1,5 +1,4 @@
 /** @type {import('next').NextConfig} */
-const path = require("path");
 const { PHASE_PRODUCTION_BUILD } = require("next/constants");
 
 function validateApiUrl(raw, { requireProdUrl, allowLocalHttp }) {

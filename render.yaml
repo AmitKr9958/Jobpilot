@@ -2,7 +2,10 @@
 # Free-tier prototype configuration. Render Free services may sleep and are not an
 # always-on production SLA. Never point cloud Ollama settings at localhost.
 #
-# Render prompts for DATABASE_URL, AI_API_KEY, BACKEND_CORS_ORIGINS and SCHEDULER_TOKEN.
+# Render prompts for DATABASE_URL, BACKEND_CORS_ORIGINS and SCHEDULER_TOKEN.
+# AI is disabled by default in hosted deployments. Configure a provider in the
+# authenticated AI settings UI only when the operator/user explicitly opts in;
+# never commit a paid-provider key to this blueprint.
 # Configure these values in Render's secret environment settings; never commit secrets.
 
 name: jobpilot-pro
@@ -35,18 +38,10 @@ services:
       # Enter a JSON array, e.g. ["https://your-frontend.example"].
       - key: BACKEND_CORS_ORIGINS
         sync: false
+      # Hosted AI is opt-in. "off" keeps deterministic fallbacks and prevents a
+      # blueprint deploy from silently creating a paid provider dependency.
       - key: AI_PROVIDER
-        value: groq
-      - key: AI_API_KEY
-        sync: false
-      - key: AI_BASE_URL
-        value: https://api.groq.com/openai/v1
-      - key: AI_MODEL
-        value: openai/gpt-oss-20b
-      - key: AI_ALLOWED_MODELS
-        value: openai/gpt-oss-20b
-      - key: AI_PROXY_ALLOWED_HOSTS
-        value: api.groq.com
+        value: "off"
       - key: AI_TIMEOUT_SECONDS
         value: "90"
       - key: AI_FALLBACK_MODE
