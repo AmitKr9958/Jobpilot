@@ -9,8 +9,8 @@
 
 | Career-Ops Feature | JobPilot Pro Status | Notes |
 |---|---|---|
-| Job scraping from multiple sources | ⚠️ Design exists | `job_discovery.py` service implemented |
-| AI-powered job matching | ✅ Implemented | `matching.py` with configurable weights |
+| Job scraping from multiple sources | ✅ Implemented | `job_discovery.py` - SFD + live source adapters (live: `available=False` by design) |
+| AI-powered job matching | ✅ Implemented | `match.py` with configurable weights |
 | Match score explanation | ✅ Implemented | `match_reason` field in job models |
 | Daily job recommendations | 🔄 Partial | Matching engine works; recommendation UI pending |
 | Market trend analysis | ❌ Not Implemented | Future integration opportunity |
@@ -21,11 +21,11 @@
 
 | Career-Ops Feature | JobPilot Pro Status | Notes |
 |---|---|---|
-| Master profile management | ✅ Implemented | `Profile` model with sections |
-| Resume parsing & versioning | ✅ Implemented | Multiple resume upload + compare |
-| AI resume tailoring | ✅ Implemented | `resume_optimize` endpoint |
-| ATS-friendly formatting | ✅ Implemented | Optimized sections output |
-| Skills gap analysis | ❌ Not Implemented | Could leverage matching engine |
+| Master profile management | ✅ Implemented | `Profile` model with sections, resume versioning |
+| Resume parsing & versioning | ✅ Implemented | Multiple resume upload with diff/compare |
+| AI resume tailoring | ✅ Implemented | `resume_optimize` service, ATS-optimized output |
+| ATS-friendly formatting | ✅ Implemented | Section-level optimization |
+| Skills gap analysis | ⚠️ Design exists | Can leverage matching engine weights |
 
 ---
 
@@ -78,9 +78,9 @@
 
 | Career-Ops Feature | JobPilot Pro Status | Notes |
 |---|---|---|
-| Human review before action | ✅ Implemented | `auto_submit_confirmed_at` field |
+| Human review before action | ✅ Implemented | `auto_submit_confirmed_at` field, `AgentAssistedItem` workflow |
 | Fail-closed authorization | ✅ Implemented | Worker emergency stop, pause |
-| Evidence recording | ✅ Implemented | `evidence_path`, `AgentAttempt` log |
+| Evidence recording | ✅ Implemented | `evidence_path`, `AgentAssistedItem` with file attachments |
 | CAPTCHA/MFA preservation | ✅ Implemented | Never bypasses |
 | Audit trail | ✅ Implemented | `AgentActivity`, submission records |
 | Data privacy controls | ✅ Implemented | No secrets in logs |
