@@ -11,6 +11,8 @@ Sources
 * Remotive   https://remotive.com/api/remote-jobs  (public, remote roles)
 * Adzuna     https://developer.adzuna.com/  (free developer key required,
   India country code ``in``)
+* Himalayas  https://himalayas.app/jobs/api  (public remote-job API, paged)
+* Greenhouse / Lever / Ashby public posting APIs (by company board token)
 """
 
 from __future__ import annotations
@@ -33,6 +35,8 @@ ADZUNA_URL = "https://api.adzuna.com/v1/api/jobs/{country}/search/1"
 GREENHOUSE_URL = "https://boards-api.greenhouse.io/v1/boards/{board}/jobs"
 LEVER_URL = "https://api.lever.co/v0/postings/{board}"
 ASHBY_URL = "https://api.ashbyhq.com/posting-api/job-board/{board}"
+HIMALAYAS_URL = "https://himalayas.app/jobs/api/search"
+HIMALAYAS_HOST = "himalayas.app"
 _BOARD_SLUG_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$")
 
 _TAG_RE = re.compile(r"<[^>]+>")
@@ -45,6 +49,20 @@ def _safe_http_url(raw: Any) -> str:
         return ""
     parsed = urlsplit(value)
     if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
+        return ""
+    return value
+
+
+def _safe_himalayas_url(raw: Any) -> str:
+    """Only accept HTTPS links on Himalayas (the provider we queried)."""
+    value = _safe_http_url(raw)
+    if not value:
+        return ""
+    parsed = urlsplit(value)
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme.lower() != "https" or not (
+        host == HIMALAYAS_HOST or host.endswith("." + HIMALAYAS_HOST)
+    ):
         return ""
     return value
 
@@ -70,6 +88,8 @@ class SourceJob:
     salary_range: Optional[str] = None
     job_description: Optional[str] = None
     posted_date: Optional[date] = None
+    expires_date: Optional[date] = None
+    seniority: Optional[str] = None
     source_name: str = ""
     attribution_url: str = ""
 
@@ -86,6 +106,8 @@ class SourceJob:
             "salary_range": self.salary_range,
             "job_description": self.job_description,
             "posted_date": self.posted_date.isoformat() if self.posted_date else None,
+            "expires_date": self.expires_date.isoformat() if self.expires_date else None,
+            "seniority": self.seniority,
             "job_status": "active",
         }
 
@@ -101,13 +123,57 @@ def _clip(value: Any, limit: int = 20_000) -> str:
     return _text(value)[:limit]
 
 
+TITLE_TOKEN_RE = re.compile(r"[a-z0-9]+")
+
+
+def _tokens(value: Any) -> list[str]:
+    text = str(value or "").lower()
+    # Treat the common unhyphenated product spelling as the same two tokens
+    # as "Power BI" so server-side abbreviations do not disappear.
+    text = re.sub(r"\bpowerbi\b", "power bi", text)
+    return TITLE_TOKEN_RE.findall(text)
+
+
+def _title_relevant(title: str, company: str, keywords: str) -> bool:
+    """A text hit in a description is not enough to call a role a keyword match.
+
+    For example, "Power BI" must not match a Finance Manager just because a
+    billing description happens to contain the letters "bi" inside "billing".
+    That case was previously admitted by substring matching.  We now require
+    whole tokens and at least one query token (or its BI equivalent) in the
+    title, while still allowing a company-name lookup.
+    """
+    query_tokens = _tokens(keywords)
+    if not query_tokens:
+        return True
+    company_tokens = set(_tokens(company))
+    if all(token in company_tokens for token in query_tokens):
+        return True
+    title_tokens = set(_tokens(title))
+    if "bi" in title_tokens:
+        title_tokens.update({"business", "intelligence"})
+    if {"business", "intelligence"} <= title_tokens:
+        title_tokens.add("bi")
+    if any(token in title_tokens for token in query_tokens):
+        return True
+    # A Power BI/BI search should keep analytics-architect titles even though
+    # the product name is in the description rather than the title.
+    return "bi" in query_tokens and "analytics" in title_tokens
+
+
 def _matches(job: SourceJob, keywords: str, location: str) -> bool:
-    haystack = " ".join(
-        [job.title, job.company_name, job.job_description or "", job.location]
-    ).lower()
+    title = job.title or ""
+    company = job.company_name or ""
+    description = job.job_description or ""
+    location_text = job.location or ""
+    haystack_tokens = set(
+        _tokens(" ".join([title, company, description, location_text]))
+    )
     if keywords:
-        terms = [term for term in keywords.lower().split() if term]
-        if not all(term in haystack for term in terms):
+        terms = _tokens(keywords)
+        if terms and not all(term in haystack_tokens for term in terms):
+            return False
+        if not _title_relevant(title, company, keywords):
             return False
     if location and location.lower() not in job.location.lower():
         # Remote roles do not carry an Indian city; a location filter should
@@ -521,6 +587,199 @@ async def fetch_ashby(
     return jobs
 
 
+def _himalayas_date(value: Any) -> Optional[date]:
+    """Himalayas publishes Unix timestamps; tolerate strings and milliseconds."""
+    if isinstance(value, str):
+        cleaned = value.strip()
+        if not cleaned:
+            return None
+        try:
+            value = float(cleaned)
+        except ValueError:
+            try:
+                return datetime.fromisoformat(cleaned.replace("Z", "+00:00")).date()
+            except ValueError:
+                return None
+    if not isinstance(value, (int, float)):
+        return None
+    seconds = float(value)
+    if seconds > 1_000_000_000_000:
+        seconds /= 1000.0
+    try:
+        return datetime.fromtimestamp(seconds, tz=timezone.utc).date()
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
+def _himalayas_salary(row: dict[str, Any]) -> Optional[str]:
+    low = row.get("minSalary")
+    high = row.get("maxSalary")
+    if low is None and high is None:
+        return None
+
+    def number(value: Any) -> str:
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return str(int(value)) if float(value).is_integer() else str(value)
+        return "?"
+
+    value = f"{number(low)} - {number(high)}"
+    currency = _text(row.get("currency"))
+    period = _text(row.get("salaryPeriod"))
+    if currency:
+        value += f" {currency}"
+    if period:
+        value += f" {period}"
+    return value[:255]
+
+
+_INDIA_LOCATION_HINTS = {
+    "delhi",
+    "new delhi",
+    "delhi ncr",
+    "gurgaon",
+    "gurugram",
+    "noida",
+    "faridabad",
+    "pune",
+    "hyderabad",
+    "mumbai",
+    "bengaluru",
+    "bangalore",
+    "chennai",
+    "kolkata",
+    "ahmedabad",
+    "india",
+}
+_HIMALAYAS_COUNTRIES = {
+    "india": "India",
+    "united states": "United States",
+    "usa": "United States",
+    "canada": "Canada",
+    "united kingdom": "United Kingdom",
+    "germany": "Germany",
+    "france": "France",
+    "spain": "Spain",
+    "poland": "Poland",
+    "czechia": "Czechia",
+    "brazil": "Brazil",
+    "mexico": "Mexico",
+    "netherlands": "Netherlands",
+    "singapore": "Singapore",
+    "japan": "Japan",
+    "australia": "Australia",
+    "romania": "Romania",
+    "hungary": "Hungary",
+    "slovakia": "Slovakia",
+}
+
+
+def _himalayas_country(location: str) -> Optional[str]:
+    """Translate a location filter that is a known country/Indian city.
+
+    Himalayas only exposes country restrictions, not cities.  Sending a city
+    such as "Pune" as its ``country`` parameter returns nothing, so map known
+    Indian city names to India for server-side narrowing and let ``_matches``
+    continue to apply the user's literal location filter.
+    """
+    normalized = _SPACE_RE.sub(" ", _text(location).lower()).strip()
+    if not normalized:
+        return None
+    if normalized in _HIMALAYAS_COUNTRIES:
+        return _HIMALAYAS_COUNTRIES[normalized]
+    if any(hint in normalized for hint in _INDIA_LOCATION_HINTS):
+        return "India"
+    return None
+
+
+async def fetch_himalayas(
+    client: httpx.AsyncClient,
+    *,
+    keywords: str = "",
+    location: str = "",
+    limit: int = 50,
+) -> list[SourceJob]:
+    """Fetch public remote jobs from the Himalayas search API.
+
+    The API's own search is deliberately fuzzy.  We page a bounded number of
+    result pages and still run the shared exact-term filter over every row, so
+    a broad server hit never bypasses JobPilot's filter semantics.
+    """
+    jobs: list[SourceJob] = []
+    # Five pages = 100 raw records.  This is enough for a useful free refresh
+    # without turning a single search into an unbounded crawler.
+    for page in range(1, 6):
+        params: dict[str, Any] = {"sort": "recent", "page": page}
+        if keywords:
+            params["q"] = keywords
+        country = _himalayas_country(location)
+        if country:
+            params["country"] = country
+        response = await client.get(
+            HIMALAYAS_URL, params=params, headers={"User-Agent": USER_AGENT}
+        )
+        response.raise_for_status()
+        payload = response.json()
+        rows = payload.get("jobs") if isinstance(payload, dict) else None
+        if not isinstance(rows, list):
+            raise JobSourceError("Himalayas returned an unexpected payload")
+        if not rows:
+            break
+
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            title = _text(row.get("title"))
+            company = _text(row.get("companyName"))
+            canonical = _safe_himalayas_url(row.get("guid"))
+            url = canonical or _safe_himalayas_url(row.get("applicationLink"))
+            if not (title and company and url):
+                continue
+            restrictions = row.get("locationRestrictions")
+            if not isinstance(restrictions, list):
+                restrictions = []
+            locations = [
+                _text(item)
+                for item in restrictions
+                if isinstance(item, str) and _text(item)
+            ]
+            location_text = ", ".join(dict.fromkeys(locations))[:512]
+
+            seniority_raw = row.get("seniority")
+            if isinstance(seniority_raw, list):
+                seniority = ", ".join(
+                    _text(item) for item in seniority_raw if isinstance(item, str)
+                )[:128]
+            else:
+                seniority = _text(seniority_raw)[:128]
+
+            # Himalayas guid path is stable and unique; keep extern_id within
+            # the ORM column limit even if an upstream slug changes shape.
+            extern_id = (urlsplit(canonical or url).path.rstrip("/").split("/")[-1])[:255]
+            description = _clip(row.get("description") or row.get("excerpt"))
+            job = SourceJob(
+                source="himalayas",
+                extern_id=extern_id,
+                title=title[:512],
+                company_name=company[:255],
+                url=url,
+                location=location_text or "Remote (worldwide)",
+                remote_allowed=True,
+                employment_type=_text(row.get("employmentType"))[:128] or None,
+                salary_range=_himalayas_salary(row),
+                job_description=description,
+                posted_date=_himalayas_date(row.get("pubDate")),
+                expires_date=_himalayas_date(row.get("expiryDate")),
+                seniority=seniority or None,
+                source_name="Himalayas",
+                attribution_url="https://himalayas.app/",
+            )
+            if _matches(job, keywords, location):
+                jobs.append(job)
+            if len(jobs) >= limit:
+                return jobs
+    return jobs
+
+
 _FETCHERS = {
     "arbeitnow": fetch_arbeitnow,
     "remotive": fetch_remotive,
@@ -528,6 +787,7 @@ _FETCHERS = {
     "greenhouse": fetch_greenhouse,
     "lever": fetch_lever,
     "ashby": fetch_ashby,
+    "himalayas": fetch_himalayas,
 }
 
 
@@ -590,14 +850,75 @@ def supported_sources() -> list[dict[str, Any]]:
             "credentials_required": False,
             "coverage": "Company career boards via 'ashby:<board_slug>'",
         },
+        {
+            "id": "himalayas",
+            "name": "Himalayas Public Jobs",
+            "url": "https://himalayas.app/jobs/api",
+            "free": True,
+            "credentials_required": False,
+            "coverage": "Remote roles, country restrictions listed in the location",
+        },
     ]
+
+
+_RETRYABLE_STATUS = {429, 500, 502, 503, 504}
+
+
+def _retryable_source_error(exc: Exception) -> bool:
+    if isinstance(exc, (httpx.TimeoutException, httpx.TransportError)):
+        return True
+    if isinstance(exc, httpx.HTTPStatusError):
+        return exc.response.status_code in _RETRYABLE_STATUS
+    return False
+
+
+async def _fetch_with_retry(
+    base: str,
+    slug: Optional[str],
+    http_client: httpx.AsyncClient,
+    *,
+    keywords: str,
+    location: str,
+    limit: int,
+) -> list[SourceJob]:
+    """Run one public fetcher with one bounded retry for transient failures.
+
+    Authentication/configuration errors (``SourceNotConfigured``) are never
+    retried.  Only transport errors, timeouts and 429/5xx responses get the
+    single retry; this avoids turning an unavailable provider into load.
+    """
+    last: Optional[Exception] = None
+    for attempt in range(2):
+        try:
+            if base in {"greenhouse", "lever", "ashby"}:
+                return await _FETCHERS[base](
+                    http_client,
+                    keywords=keywords,
+                    location=location,
+                    limit=limit,
+                    board_slug=slug,
+                )
+            return await _FETCHERS[base](
+                http_client,
+                keywords=keywords,
+                location=location,
+                limit=limit,
+            )
+        except SourceNotConfigured:
+            raise
+        except Exception as exc:  # noqa: BLE001 - re-raised below when final
+            last = exc
+            if attempt == 1 or not _retryable_source_error(exc):
+                raise
+            await asyncio.sleep(0.25 * (attempt + 1))
+    raise last  # pragma: no cover - loop always returns or raises
 
 
 async def discover(
     *,
     keywords: str = "",
     location: str = "",
-    sources: Iterable[str] = ("arbeitnow", "remotive"),
+    sources: Iterable[str] = ("arbeitnow", "remotive", "himalayas"),
     limit: int = 50,
     client: Optional[httpx.AsyncClient] = None,
 ) -> tuple[list[SourceJob], list[dict[str, str]]]:
@@ -624,27 +945,17 @@ async def discover(
     )
     try:
         active_items = [(raw, base, slug) for raw, base, slug in parsed_selected if base in _FETCHERS]
-        coros = []
-        for _, base, slug in active_items:
-            if base in {"greenhouse", "lever", "ashby"}:
-                coros.append(
-                    _FETCHERS[base](
-                        http_client,
-                        keywords=keywords,
-                        location=location,
-                        limit=limit,
-                        board_slug=slug,
-                    )
-                )
-            else:
-                coros.append(
-                    _FETCHERS[base](
-                        http_client,
-                        keywords=keywords,
-                        location=location,
-                        limit=limit,
-                    )
-                )
+        coros = [
+            _fetch_with_retry(
+                base,
+                slug,
+                http_client,
+                keywords=keywords,
+                location=location,
+                limit=limit,
+            )
+            for _, base, slug in active_items
+        ]
         results = await asyncio.gather(*coros, return_exceptions=True)
         batches: list[list[SourceJob]] = []
         for (raw, _, _), res in zip(active_items, results):
@@ -662,6 +973,7 @@ async def discover(
 
         # Round-robin interleave so earlier sources do not starve later sources.
         idx = 0
+        today = date.today()
         while len(jobs) < limit:
             progressed = False
             for batch in batches:
@@ -669,6 +981,11 @@ async def discover(
                     progressed = True
                     job = batch[idx]
                     ext_key = (job.source, job.extern_id) if job.extern_id else None
+                    # An upstream expiry date is stronger evidence than a
+                    # recent-looking search index.  Never persist a job whose
+                    # declared deadline has already passed.
+                    if job.expires_date is not None and job.expires_date < today:
+                        continue
                     if job.url and job.url not in seen_urls and (ext_key is None or ext_key not in seen_externs):
                         seen_urls.add(job.url)
                         if ext_key is not None:

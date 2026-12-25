@@ -514,11 +514,11 @@ def saved_search_run_job_search(db: Session, saved_search_id: int, user_id: int,
     Finds NEW matching jobs (not already scored for this user) and creates
     match scores for those above threshold. Returns count of jobs newly scored.
 
-    Jobs are marked as just-processed by setting their `updated_at` timestamp,
-    enabling the notification system to identify them as "fresh matches".
+    Per-user processed state is represented by the newly-created
+    ``JobMatchScore`` row (and its ``created_at``).  The global job record is
+    never rewritten as a side effect of one user's saved search: doing that
+    used to change freshness for every other user and defeat stale-job cleanup.
     """
-    from datetime import datetime, timezone
-
     from ..services.job import search as job_search
     from ..services.match import build_candidate_dict, upsert_match
 
@@ -573,7 +573,6 @@ def saved_search_run_job_search(db: Session, saved_search_id: int, user_id: int,
 
     candidate = build_candidate_dict(db, user_id)
     newly_scored_jobs = []
-    now = datetime.now(timezone.utc)
 
     for job in jobs:
         if job.id in existing_score_job_ids or job.job_status != "active" or job.is_deleted:
@@ -583,9 +582,7 @@ def saved_search_run_job_search(db: Session, saved_search_id: int, user_id: int,
         score_val = match_obj.match_score if match_obj else 0
 
         if score_val >= cutoff_score:
-            job.updated_at = now
             newly_scored_jobs.append(job)
-            db.add(job)
 
     if newly_scored_jobs:
         db.commit()
@@ -605,15 +602,26 @@ def job_alert_digest(db: Session, user_id: int, threshold: Optional[float] = Non
 
     cutoff_score = (settings.MEDIUM_RELEVANCE_THRESHOLD * 100.0) if threshold is None else threshold
     now = datetime.now(timezone.utc)
-    since = now - timedelta(hours=24)
     title = f"New job matches ({now.date().isoformat()})"
 
-    already = db.query(models.Notification).filter(
-        models.Notification.user_id == user_id,
-        models.Notification.title == title,
-    ).first()
+    digest_rows = (
+        db.query(models.Notification)
+        .filter(
+            models.Notification.user_id == user_id,
+            models.Notification.title.like("New job matches%"),
+        )
+        .order_by(models.Notification.created_at.desc(), models.Notification.id.desc())
+        .all()
+    )
+    already = next((row for row in digest_rows if row.title == title), None)
     if already is not None:
         return 0
+
+    # A score is "new" for this digest only if it was created after the previous
+    # digest (or in the last 24h if no digest exists yet).  Using the score's
+    # own created_at keeps the signal per user instead of mutating shared jobs.
+    last_digest = digest_rows[0] if digest_rows else None
+    since = _as_utc(last_digest.created_at) if last_digest is not None else now - timedelta(hours=24)
 
     enabled_saved_searches = (
         db.query(models.SavedSearch)
@@ -633,10 +641,10 @@ def job_alert_digest(db: Session, user_id: int, threshold: Optional[float] = Non
     ).filter(
         models.JobMatchScore.user_id == user_id,
         models.JobMatchScore.match_score >= cutoff_score,
+        models.JobMatchScore.is_deleted != True,  # noqa: E712
+        models.JobMatchScore.created_at >= since,
         models.Job.job_status == "active",
         models.Job.is_deleted == False,  # noqa: E712
-        models.Job.updated_at != None,  # noqa: E711
-        models.Job.updated_at >= since,
     ).all()
     if not rows:
         return 0

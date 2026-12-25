@@ -1,0 +1,84 @@
+{
+  "generated_at": "2026-12-25T12:01:43.771125+00:00",
+  "repository": "AmitKr9958/Jobpilot",
+  "working_branch": "remediation/production-final-20261225",
+  "database": "isolated temporary SQLite file (not developer/production)",
+  "candidate": "SYNTHETIC verification fixture (not a real applicant)",
+  "search": {
+    "keywords": "analytics",
+    "location": "Gurugram",
+    "sources": [
+      "greenhouse:mongodb"
+    ],
+    "limit": 10
+  },
+  "provider": {
+    "source": "greenhouse:mongodb",
+    "api": "https://boards-api.greenhouse.io/v1/boards/mongodb/jobs",
+    "unavailable": [],
+    "retrieved_at": "2026-12-25T12:01:43.771160+00:00"
+  },
+  "job": {
+    "id": 1,
+    "title": "Director, Analytics",
+    "company_name": "MongoDB",
+    "location": "Gurugram",
+    "remote_allowed": false,
+    "employment_type": null,
+    "posted_date": "2026-12-22",
+    "source": "greenhouse:mongodb",
+    "url": "https://www.mongodb.com/careers/job/?gh_jid=8466524",
+    "job_status": "active"
+  },
+  "source_url_check": {
+    "status_code": 200,
+    "final_url": "https://www.mongodb.com/careers/jobs/8466524",
+    "opened": true
+  },
+  "deduplication": {
+    "first_created": 1,
+    "first_existing": 0,
+    "repeat_created": 0,
+    "repeat_existing": 1
+  },
+  "persistence": {
+    "jobs": 1,
+    "match_scores": 1,
+    "job_sources": {
+      "greenhouse:mongodb": 1
+    }
+  },
+  "match": {
+    "match_score": 45.5,
+    "match_percent": 45.5,
+    "subscores": {
+      "skills_match": 0.2,
+      "experience_match": 0.5,
+      "responsibilities_match": 0.8,
+      "designation_match": 0.0,
+      "industry_match": 0.5,
+      "location_match": 1.0,
+      "compensation_match": 0.5,
+      "career_growth_match": 0.2,
+      "education_match": 0.5,
+      "skills_matched": "SQL",
+      "skills_missing": "aws, azure, google cloud, python",
+      "missing_optional_skills": "aws, azure, google cloud, python",
+      "rationale": "1/5 required skills matched; unknown — job experience unspecified (11.0 yrs on profile); location compatible; unknown — industry not stated on job; unknown — salary range not stated on job",
+      "recommendation": "review",
+      "weighting_version": "default_v1"
+    },
+    "recommendation": "review"
+  },
+  "ranking": {
+    "recommended_endpoint_contains_job": true,
+    "recommended_total_returned": 1,
+    "top_job_id": 1
+  },
+  "registry_filter": {
+    "query": "Director Analytics",
+    "location": "Gurugram",
+    "result_count": 1,
+    "contains_discovered_job": true
+  }
+}

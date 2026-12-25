@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from sqlalchemy import and_, desc, func, or_
@@ -48,6 +49,25 @@ def get_active(db: Session) -> List[models.Job]:
 
 def _escape_like(value: str) -> str:
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+_SEARCH_TEXT_TOKEN_RE = re.compile(r"[a-z0-9]+")
+
+
+def _search_tokens(value: Any) -> set[str]:
+    """Lowercase whole tokens, with the common PowerBI spelling normalised."""
+    text = str(value or "").lower()
+    text = re.sub(r"\bpowerbi\b", "power bi", text)
+    return set(_SEARCH_TEXT_TOKEN_RE.findall(text))
+
+
+def _job_matches_terms(job: models.Job, terms: list[str]) -> bool:
+    tokens = (
+        _search_tokens(job.title)
+        | _search_tokens(job.job_description)
+        | _search_tokens(job.company.name if job.company is not None else None)
+    )
+    return all(term in tokens for term in terms)
 
 
 def _resolve_company(db: Session, company_id: Optional[int], company_name: Optional[str]) -> Optional[int]:
@@ -135,10 +155,11 @@ def create_bulk(
 def search(db: Session, keywords: str, payload: schemas.JobSearch) -> List[models.Job]:
     """Text + advanced-filter search across jobs.
 
-    Keyword matching is deliberately OR across title, description and company:
-    a title-only hit (for example "Power BI Developer") must not disappear just
-    because the description does not repeat the search phrase.  Every supplied
-    filter is still ANDed with the keyword predicate.
+    Every whitespace-separated keyword must appear somewhere in the title,
+    description or company name.  Matching each term across those three fields
+    preserves the useful title-only case (for example "Power BI Developer")
+    without the old OR blow-up where "Power BI" matched any job containing the
+    substring "bi" (including "billing").
     """
     q = (
         db.query(models.Job)
@@ -148,30 +169,34 @@ def search(db: Session, keywords: str, payload: schemas.JobSearch) -> List[model
     )
 
     if keywords:
-        keyword_terms = [t.strip() for t in keywords.split() if t.strip()]
-        if keyword_terms:
+        normalized_keywords = re.sub(
+            r"\bpowerbi\b", "power bi", keywords, flags=re.IGNORECASE
+        )
+        keyword_terms = [
+            t.strip().lower() for t in normalized_keywords.split() if t.strip()
+        ]
+        for term in keyword_terms:
             q = q.filter(
                 or_(
-                    *[
-                        or_(
-                            models.Job.title.ilike("%" + _escape_like(t.lower()) + "%", escape="\\"),
-                            models.Job.job_description.ilike("%" + _escape_like(t.lower()) + "%", escape="\\"),
-                            models.Company.name.ilike("%" + _escape_like(t.lower()) + "%", escape="\\"),
-                        )
-                        for t in keyword_terms
-                    ]
+                    models.Job.title.ilike("%" + _escape_like(term.lower()) + "%", escape="\\"),
+                    models.Job.job_description.ilike("%" + _escape_like(term.lower()) + "%", escape="\\"),
+                    models.Company.name.ilike("%" + _escape_like(term.lower()) + "%", escape="\\"),
                 )
             )
 
     # Structured text filters use the same case-insensitive matching.
     if payload.title:
-        title_terms = [t.strip() for t in payload.title.split() if t.strip()]
+        title_terms = [
+            t.strip().lower() for t in payload.title.split() if t.strip()
+        ]
         if title_terms:
             q = q.filter(
                 or_(
                     *[
-                        models.Job.title.ilike("%" + _escape_like(t) + "%", escape="\\")
-                        for t in title_terms
+                        models.Job.title.ilike(
+                            "%" + _escape_like(term) + "%", escape="\\"
+                        )
+                        for term in title_terms
                     ]
                 )
             )
@@ -222,7 +247,23 @@ def search(db: Session, keywords: str, payload: schemas.JobSearch) -> List[model
         q = q.filter(models.Job.salary_range.isnot(None))
     if payload.posted_after:
         q = q.filter(models.Job.posted_date >= _to_date(payload.posted_after))
-    return q.order_by(desc(models.Job.posted_date)).limit(200).all()
+    rows = q.order_by(desc(models.Job.posted_date)).all()
+    if keywords and keyword_terms:
+        # SQL LIKE pre-filters efficiently, but LIKE is substring-based.  A
+        # single-letter/short query such as "BI" must never match "Billing".
+        # The final whole-token filter is dialect-neutral (SQLite and
+        # PostgreSQL) and operates on at most the already-narrowed rows.
+        rows = [row for row in rows if _job_matches_terms(row, keyword_terms)]
+    if payload.title and title_terms:
+        # ``title`` is an OR filter (legacy contract): a saved search may pass
+        # "Python SQL" meaning either title token.  The Python check still
+        # prevents a short token such as BI from matching "Billing".
+        rows = [
+            row
+            for row in rows
+            if any(term in _search_tokens(row.title) for term in title_terms)
+        ]
+    return rows[:200]
 
 
 def link_to_company(job: models.Job) -> None:

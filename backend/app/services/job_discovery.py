@@ -1,35 +1,40 @@
-"""Job discovery integration interface.
+"""Compatibility facade for JobPilot's canonical public job-source clients.
 
-Public surface
---------------
-PROVIDER_REGISTRY  -> dict[str, provider_fn]
-fetch_source_jobs(source, *, config) -> ProviderResult
+The canonical asynchronous discovery pipeline is
+``services.job_sources.discover`` (used by ``POST /api/v1/jobs/discover``).
+This module used to contain a stale stub that claimed every live provider was
+unavailable.  That was no longer true: Arbeitnow, Remotive, Himalayas and the
+Greenhouse/Lever/Ashby public posting APIs are zero-credential adapters in
+``job_sources.py``.  Public sources now delegate to those adapters so code
+that uses this legacy interface observes the same real availability as the
+API.
 
-Every source is one of:
-  * synthetic fixture data (SFD)   -> clearly-labeled test records used to
-                                       exercise the storage + search + filter
-                                       layer against real returned records;
-                                       intentionally never passed off as live;
-  * live source                    -> requires API credentials and/or is
-                                       protected by anti-bot / CAPTCHA / geo
-                                       restrictions.  These are NOT bypassed
-                                       and they never fabricate records.
-                                       When no live credentials are present the
-                                       controller returns available=False and a
-                                       specific reason naming the missing
-                                       credential, so the gap is explicit.
-
-The controller never fabricates a live result.  If no live provider is
-reachable it returns available=False and lists the missing credential(s) so the
-gap is explicit rather than silently faking jobs.
+Sources that really do require credentials (Naukri, LinkedIn, Workday, ...)
+remain fail-closed and report the missing credential.  Synthetic fixture data
+(SFD) is still available for tests and is always labelled as synthetic.
 """
 
 from __future__ import annotations
 
+import asyncio
+import os
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
 
+from . import job_sources
+
 # Source identifiers currently understood (mirrors the Job.model `source` enum).
-LIVE_SOURCES = {
+PUBLIC_LIVE_SOURCES = {
+    "arbeitnow",
+    "remotive",
+    "himalayas",
+    "greenhouse",
+    "lever",
+    "ashby",
+    "adzuna",
+}
+GATED_LIVE_SOURCES = {
     "naukri",
     "indeed",
     "linkedin",
@@ -38,13 +43,11 @@ LIVE_SOURCES = {
     "wellfound",
     "instahyre",
     "cutshort",
-    "greenhouse",
-    "lever",
     "workday",
     "smartrecruiters",
-    "ashby",
     "career_portal",
 }
+LIVE_SOURCES = PUBLIC_LIVE_SOURCES | GATED_LIVE_SOURCES
 
 # Labeled synthetic fixture data.  These are ONLY for testing the storage +
 # search + filter layer; they must never be routed to a real job poster.
@@ -154,17 +157,22 @@ def _sfd_provider(source: str, config: Dict[str, Any]) -> ProviderResult:
     )
 
 
-def _live_provider(
-    source: str, config: Dict[str, Any]
-) -> ProviderResult:
-    """Return the live-provider result.
+def _run_async(coro):
+    """Run a coroutine from this synchronous compatibility API.
 
-    Every live source in this codebase requires API credentials and is protected
-    by anti-bot / CAPTCHA / geo controls.  We deliberately do NOT bypass them.
-    When credentials are absent (the normal local state) we return available=False
-    with the missing credential named, so the gap is explicit and no records are
-    fabricated.
+    If a caller is already inside an event loop, running ``asyncio.run`` there
+    would raise.  A short-lived worker thread keeps the legacy sync contract
+    usable in both contexts without changing the canonical async pipeline.
     """
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(coro)
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        return executor.submit(asyncio.run, coro).result()
+
+
+def _gated_provider(source: str) -> ProviderResult:
     credential = {
         "naukri": "NAUKRI_API_TOKEN",
         "indeed": "INDEED_API_KEY",
@@ -174,14 +182,10 @@ def _live_provider(
         "wellfound": "WELLFOUND_API_KEY",
         "instahyre": "INSTAHYRE_API_KEY",
         "cutshort": "CUTSHORT_API_KEY",
-        "greenhouse": "GREENHOUSE_API_TOKEN",
-        "lever": "LEVER_API_TOKEN",
         "workday": "WORKDAY_API_CLIENT_ID + SECRET",
         "smartrecruiters": "SMARTRECRUITERS_API_KEY",
-        "ashby": "ASHBY_OAUTH_TOKEN",
         "career_portal": "ENTERPRISE_CERT + SSO",
     }.get(source)
-
     if not credential:
         return ProviderResult(
             source=source,
@@ -191,15 +195,114 @@ def _live_provider(
             reason=f"unsupported source: {source}",
             credentials=["unsupported source"],
         )
-
     return ProviderResult(
         source=source,
         url="",
         available=False,
         matches=[],
-        reason=f"requires API credentials ({credential}) and is protected by "
-        "anti-bot/CAPTCHA/geo controls; not bypassed",
+        reason=f"requires provider credentials ({credential}); no authorized adapter is configured",
         credentials=[credential],
+    )
+
+
+def _source_job_dict(job: Any) -> Dict[str, Any]:
+    return {
+        "source": job.source,
+        "extern_id": job.extern_id,
+        "title": job.title,
+        "company_name": job.company_name,
+        "url": job.url,
+        "location": job.location,
+        "remote_allowed": job.remote_allowed,
+        "employment_type": job.employment_type,
+        "salary_range": job.salary_range,
+        "job_description": job.job_description,
+        "posted_date": job.posted_date.isoformat() if job.posted_date else None,
+        "expires_date": job.expires_date.isoformat() if job.expires_date else None,
+        "seniority": job.seniority,
+        "source_name": job.source_name,
+        "attribution_url": job.attribution_url,
+        "retrieved_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+def _live_provider(source: str, config: Dict[str, Any]) -> ProviderResult:
+    """Fetch a real provider through the canonical ``job_sources`` clients."""
+    if source in GATED_LIVE_SOURCES:
+        return _gated_provider(source)
+    if source not in PUBLIC_LIVE_SOURCES:
+        return ProviderResult(
+            source=source,
+            url="",
+            available=False,
+            matches=[],
+            reason=f"unsupported source: {source}",
+            credentials=["unsupported source"],
+        )
+
+    config = dict(config or {})
+    client = config.pop("client", None)
+    slug = config.get("board_slug") or config.get("slug")
+    source_token = f"{source}:{slug}" if slug else source
+    if source in {"greenhouse", "lever", "ashby"} and not slug:
+        env_key = f"JOB_BOARD_{source.upper()}_SLUGS"
+        if not os.environ.get(env_key, "").strip():
+            return ProviderResult(
+                source=source,
+                url="",
+                available=False,
+                matches=[],
+                reason=(
+                    f"pass board_slug as '{source}:<company_slug>' or configure {env_key}"
+                ),
+                credentials=[env_key],
+            )
+
+    try:
+        limit = max(1, min(int(config.get("limit", 50)), 100))
+        jobs, unavailable = _run_async(
+            job_sources.discover(
+                keywords=str(config.get("keywords") or ""),
+                location=str(config.get("location") or ""),
+                sources=[source_token],
+                limit=limit,
+                client=client,
+            )
+        )
+    except Exception as exc:  # noqa: BLE001 - provider failure is data, not a crash
+        return ProviderResult(
+            source=source,
+            url="",
+            available=False,
+            matches=[],
+            reason=f"source unavailable ({type(exc).__name__})",
+        )
+
+    if unavailable:
+        reason = "; ".join(
+            str(entry.get("reason") or "source unavailable")
+            for entry in unavailable
+            if isinstance(entry, dict)
+        )
+        credentials = []
+        if source in {"greenhouse", "lever", "ashby"}:
+            credentials.append(f"JOB_BOARD_{source.upper()}_SLUGS")
+        return ProviderResult(
+            source=source,
+            url="",
+            available=False,
+            matches=[],
+            reason=reason or "source unavailable",
+            credentials=credentials,
+        )
+
+    matches = [_source_job_dict(job) for job in jobs]
+    return ProviderResult(
+        source=source,
+        url=jobs[0].attribution_url if jobs else "",
+        available=True,
+        matches=matches,
+        reason="no matching jobs returned" if not matches else "live provider response",
     )
 
 
@@ -219,8 +322,8 @@ def fetch_source_jobs(
         config: Optional source-specific config (credentials, filters, etc.).
 
     Returns:
-        ProviderResult.  available=True only for the SFD source (clearly
-        labeled); every live source returns available=False.
+        ProviderResult.  ``available`` reflects the real provider outcome;
+        live adapters never produce synthetic records.
     """
     config = config or {}
     provider = PROVIDER_REGISTRY.get(source.lower())

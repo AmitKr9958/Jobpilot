@@ -53,6 +53,7 @@ class TaskResult(BaseModel):
     task_type: str
     users_processed: int
     affected: int
+    users_failed: int = 0
 
 
 def require_scheduler_token(authorization: str | None = Header(default=None)) -> None:
@@ -97,6 +98,7 @@ def run_task(payload: TaskRequest, db: Session = Depends(get_db)) -> Dict[str, A
     ]
     affected = 0
     processed = 0
+    failed = 0
     if task == TASK_CLEANUP_EXPIRED:
         try:
             affected = system_services.job_cleanup_expired(db)
@@ -104,6 +106,7 @@ def run_task(payload: TaskRequest, db: Session = Depends(get_db)) -> Dict[str, A
         except Exception:
             logger.exception("Scheduler task %s failed", task)
             db.rollback()
+            failed = 1
     else:
         for uid in user_ids:
             try:
@@ -117,6 +120,26 @@ def run_task(payload: TaskRequest, db: Session = Depends(get_db)) -> Dict[str, A
             except Exception:  # one bad user must not abort the whole run
                 logger.exception("Scheduler task %s failed for user_id=%s", task, uid)
                 db.rollback()
+                failed += 1
 
-    logger.info("Scheduler task %s: users=%d affected=%d", task, processed, affected)
-    return {"task_type": task, "users_processed": processed, "affected": affected}
+    logger.info(
+        "Scheduler task %s: users=%d failed=%d affected=%d",
+        task,
+        processed,
+        failed,
+        affected,
+    )
+    if processed == 0 and failed > 0:
+        # A 200 with all work rolled back makes GitHub Actions mark a failed
+        # scheduler run as successful.  Surface total failure to machine
+        # callers; partial failures remain visible in users_failed for retries.
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Scheduler task {task} failed for every attempted user",
+        )
+    return {
+        "task_type": task,
+        "users_processed": processed,
+        "affected": affected,
+        "users_failed": failed,
+    }

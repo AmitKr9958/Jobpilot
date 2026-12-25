@@ -223,7 +223,7 @@ class JobDiscoverIn(BaseModel):
     keywords: str = Field(default="", max_length=200)
     location: str = Field(default="", max_length=200)
     sources: list[str] = Field(
-        default_factory=lambda: ["arbeitnow", "remotive"],
+        default_factory=lambda: ["arbeitnow", "remotive", "himalayas"],
         max_length=5,
     )
     limit: int = Field(default=50, ge=1, le=100)

@@ -76,6 +76,7 @@ interface DiscoverResponse {
 const SOURCE_OPTIONS = [
   { id: "arbeitnow", label: "Arbeitnow" },
   { id: "remotive", label: "Remotive" },
+  { id: "himalayas", label: "Himalayas (remote)" },
   { id: "adzuna", label: "Adzuna (key required)" },
 ];
 
@@ -191,7 +192,11 @@ function JobsContent() {
   const [location, setLocation] = useState("");
   const [remoteOnly, setRemoteOnly] = useState(false);
   const [employmentType, setEmploymentType] = useState("");
-  const [sources, setSources] = useState<string[]>(["arbeitnow", "remotive"]);
+  const [sources, setSources] = useState<string[]>([
+    "arbeitnow",
+    "remotive",
+    "himalayas",
+  ]);
   const [selected, setSelected] = useState<Job | null>(null);
   const [match, setMatch] = useState<MatchResult | null>(null);
   const [coverLetter, setCoverLetter] = useState("");
