@@ -4,9 +4,13 @@ on:
   push:
     branches:
       - feature/production-hardening
+      - feature/jobright-parity-completion
+      - remediation/production-final-20261225
   pull_request:
     branches:
       - feature/production-hardening
+      - feature/jobright-parity-completion
+      - remediation/production-final-20261225
       - main
   workflow_dispatch:
 
